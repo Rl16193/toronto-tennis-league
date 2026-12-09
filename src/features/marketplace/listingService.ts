@@ -46,7 +46,7 @@ export interface Listing {
 }
 
 export const MAX_LISTING_PHOTOS = 3;
-export const MAX_LISTING_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_LISTING_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** "$40 for 2 weeks" for rentals, plain "$40" for sales. */
 export const formatListingPrice = (l: Pick<Listing, 'category' | 'price' | 'duration'>): string => {
@@ -81,54 +81,63 @@ export const emptyDraft = (category: ListingCategory): ListingDraft => ({
  * SafeSearch function watches that prefix and deletes anything unsafe, same as court photos and
  * avatars. Returns an error message, or null on success.
  */
-export async function createListing(
-  uid: string, userName: string, draft: ListingDraft,
-  onProgress?: (pct: number) => void,
-): Promise<string | null> {
+// Shared by create and edit: an error message, or null when the draft is valid.
+function validateDraft(draft: ListingDraft, keptPhotos: number): string | null {
   if (!draft.title.trim()) return 'Please give your listing a title.';
   if (!draft.description.trim()) return 'Please add a description.';
   const price = Number(draft.price);
   if (!Number.isFinite(price) || price < 0) return 'Please enter a valid price.';
   if (!draft.pickup.trim()) return 'Please say where it can be picked up.';
   if (draft.category === 'rent' && !draft.duration.trim()) return 'Please say how long the rental is for.';
-  if (draft.files.length > MAX_LISTING_PHOTOS) return `Up to ${MAX_LISTING_PHOTOS} photos.`;
+  if (keptPhotos + draft.files.length > MAX_LISTING_PHOTOS) return `Up to ${MAX_LISTING_PHOTOS} photos.`;
   if (draft.files.some((f) => !f.type.startsWith('image/'))) return 'Please choose image files only.';
   if (draft.files.some((f) => f.size > MAX_LISTING_IMAGE_BYTES)) return 'Each image must be under 5 MB.';
+  return null;
+}
 
-  const photoPaths = draft.files.map((file, i) => {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    return `listings/${uid}/${Date.now()}_${i}_${safeName}`;
-  });
+// Uploads the draft's new photos one by one and returns their Storage paths.
+async function uploadPhotos(uid: string, files: File[], onProgress?: (pct: number) => void): Promise<string[]> {
+  const paths = files.map((file, i) => `listings/${uid}/${Date.now()}_${i}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`);
+  for (let i = 0; i < files.length; i++) {
+    await new Promise<void>((resolve, reject) => {
+      uploadBytesResumable(ref(storage, paths[i]), files[i], { contentType: files[i].type }).on(
+        'state_changed',
+        (snap) => onProgress?.(Math.round(((i + snap.bytesTransferred / snap.totalBytes) / files.length) * 100)),
+        reject,
+        resolve,
+      );
+    });
+  }
+  onProgress?.(100);
+  return paths;
+}
 
+// The fields a poster sets, in their stored form.
+const draftFields = (draft: ListingDraft) => ({
+  title: draft.title.trim(),
+  description: draft.description.trim(),
+  condition: draft.condition,
+  price: Number(draft.price),
+  pickup: draft.pickup.trim(),
+  duration: draft.category === 'rent' ? draft.duration.trim() : '',
+});
+
+export async function createListing(
+  uid: string, userName: string, draft: ListingDraft,
+  onProgress?: (pct: number) => void,
+): Promise<string | null> {
+  const invalid = validateDraft(draft, 0);
+  if (invalid) return invalid;
   try {
-    for (let i = 0; i < draft.files.length; i++) {
-      await new Promise<void>((resolve, reject) => {
-        const task = uploadBytesResumable(ref(storage, photoPaths[i]), draft.files[i], {
-          contentType: draft.files[i].type,
-        });
-        task.on(
-          'state_changed',
-          (snap) => onProgress?.(Math.round(((i + snap.bytesTransferred / snap.totalBytes) / draft.files.length) * 100)),
-          reject,
-          resolve,
-        );
-      });
-    }
-    onProgress?.(100);
-
+    const photoPaths = await uploadPhotos(uid, draft.files, onProgress);
     const now = Timestamp.now();
     await addDoc(collection(db, 'listings'), {
       category: draft.category,
       sub_category: draft.category,
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      condition: draft.condition,
-      price,
-      pickup: draft.pickup.trim(),
-      duration: draft.category === 'rent' ? draft.duration.trim() : '',
+      ...draftFields(draft),
       photo_paths: photoPaths,
       status: 'available' as ListingStatus,
-      uid: uid,
+      uid,
       user_name: userName,
       created_at: now,
       updated_at: now,
@@ -152,44 +161,12 @@ export async function updateListing(
   id: string, uid: string, draft: ListingDraft, keepPhotoPaths: string[],
   onProgress?: (pct: number) => void,
 ): Promise<string | null> {
-  if (!draft.title.trim()) return 'Please give your listing a title.';
-  if (!draft.description.trim()) return 'Please add a description.';
-  const price = Number(draft.price);
-  if (!Number.isFinite(price) || price < 0) return 'Please enter a valid price.';
-  if (!draft.pickup.trim()) return 'Please say where it can be picked up.';
-  if (draft.category === 'rent' && !draft.duration.trim()) return 'Please say how long the rental is for.';
-  if (keepPhotoPaths.length + draft.files.length > MAX_LISTING_PHOTOS) return `Up to ${MAX_LISTING_PHOTOS} photos.`;
-  if (draft.files.some((f) => !f.type.startsWith('image/'))) return 'Please choose image files only.';
-  if (draft.files.some((f) => f.size > MAX_LISTING_IMAGE_BYTES)) return 'Each image must be under 5 MB.';
-
-  const newPhotoPaths = draft.files.map((file, i) => {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    return `listings/${uid}/${Date.now()}_${i}_${safeName}`;
-  });
-
+  const invalid = validateDraft(draft, keepPhotoPaths.length);
+  if (invalid) return invalid;
   try {
-    for (let i = 0; i < draft.files.length; i++) {
-      await new Promise<void>((resolve, reject) => {
-        const task = uploadBytesResumable(ref(storage, newPhotoPaths[i]), draft.files[i], {
-          contentType: draft.files[i].type,
-        });
-        task.on(
-          'state_changed',
-          (snap) => onProgress?.(Math.round(((i + snap.bytesTransferred / snap.totalBytes) / draft.files.length) * 100)),
-          reject,
-          resolve,
-        );
-      });
-    }
-    onProgress?.(100);
-
+    const newPhotoPaths = await uploadPhotos(uid, draft.files, onProgress);
     await updateDoc(doc(db, 'listings', id), {
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      condition: draft.condition,
-      price,
-      pickup: draft.pickup.trim(),
-      duration: draft.category === 'rent' ? draft.duration.trim() : '',
+      ...draftFields(draft),
       photo_paths: [...keepPhotoPaths, ...newPhotoPaths],
       updated_at: Timestamp.now(),
     });
