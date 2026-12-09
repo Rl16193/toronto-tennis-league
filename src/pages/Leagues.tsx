@@ -116,7 +116,7 @@ export const Leagues: React.FC = () => {
                     { label: 'Matches Won', value: `${row.wins}` },
                     { label: 'Rank Move', value: <RankMove t={row.rankTrend} move={row.rankMove} /> },
                   ]}
-                  action={blocked !== 'self' && blocked !== 'unsupported' ? (
+                  action={blocked !== 'self' ? (
                     <Button
                       size="sm"
                       variant="clay"
