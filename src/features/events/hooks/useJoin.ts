@@ -59,38 +59,35 @@ export function useJoin({ user, profile, hasJoinedEvent, hasJoinedAnyTournament 
   // Resolves true once the registration is written, so a caller can confirm it.
   const handleSubmitJoin = async (pendingCourts?: { courts: string[]; save: () => Promise<boolean> }): Promise<boolean | undefined> => {
     if (!selectedEvent || !user) return;
+    const already = 'You are already registered for this event.';
+    if (hasJoinedEvent(selectedEvent.id)) { setJoinError(already); return; }
 
-    if (hasJoinedEvent(selectedEvent.id)) { setJoinError('You are already registered for this event.'); return; }
-
-    const trackJoin = () => analyticsPromise.then((analytics) => {
-      if (!analytics) return;
-      logEvent(analytics, 'join_event', {
-        event_id:   selectedEvent.id,
-        event_name: selectedEvent.title,
-        event_type: selectedEvent.category,
-      });
-    });
-
-    if (!isTournamentEvent(selectedEvent)) {
-      if (isWeekendMatchdaysEvent(selectedEvent) && !hasJoinedAnyTournament()) { setJoinError('Please join a tournament before joining matchdays.'); return; }
+    // Writes the registration, records the join, runs `afterJoin` and closes the sheet.
+    const register = async (regId: string, fields?: Parameters<typeof writeRegistration>[1], afterJoin?: () => Promise<void>) => {
       setJoining(true);
+      setJoinError('');
       try {
-        if (await writeRegistration(registrationId(selectedEvent.id, user.uid, selectedEvent.category)) === 'already') {
-          setJoinError('You are already registered for this event.');
-          return;
-        }
-        trackJoin();
+        if (await writeRegistration(regId, fields) === 'already') { setJoinError(already); return; }
+        analyticsPromise.then((analytics) => analytics && logEvent(analytics, 'join_event', {
+          event_id: selectedEvent.id, event_name: selectedEvent.title, event_type: selectedEvent.category,
+        }));
+        await afterJoin?.();
         setSelectedEvent(null);
         return true;
       } catch { setJoinError('Could not join the event right now. Please try again.'); }
       finally { setJoining(false); }
-      return;
+    };
+
+    if (!isTournamentEvent(selectedEvent)) {
+      if (isWeekendMatchdaysEvent(selectedEvent) && !hasJoinedAnyTournament()) { setJoinError('Please join a tournament before joining matchdays.'); return; }
+      return register(registrationId(selectedEvent.id, user.uid, selectedEvent.category));
     }
 
     const doubles = isDoublesEvent(selectedEvent);
     if (!joinForm.division) { setJoinError('Please select a division.'); return; }
     // Courts decide the zone, and a zone-enabled draw can't place a player without one.
-    if (resolveZoneConfig(selectedEvent.zone_draw_config as Parameters<typeof resolveZoneConfig>[0]).enabled && !profile?.preferences?.preferred_courts?.length && !profile?.preferences?.custom_courts?.length) {
+    const hasCourts = !!profile?.preferences?.preferred_courts?.length || !!profile?.preferences?.custom_courts?.length;
+    if (resolveZoneConfig(selectedEvent.zone_draw_config as Parameters<typeof resolveZoneConfig>[0]).enabled && !hasCourts) {
       if (!pendingCourts?.courts.length) { setJoinError('Choose at least one preferred court before joining this event.'); return; }
       setJoining(true);
       const saved = await pendingCourts.save();
@@ -114,27 +111,19 @@ export function useJoin({ user, profile, hasJoinedEvent, hasJoinedAnyTournament 
     const partnerUid = !partnerName ? '' : joinForm.partnerUid || guestUid();
     const division = !doubles && joinForm.seniors ? `${joinForm.division} Retired Pro` : joinForm.division;
 
-    setJoining(true);
-    setJoinError('');
-    try {
-      const outcome = await writeRegistration(registrationId(selectedEvent.id, user.uid, selectedEvent.category, joinForm.division), {
-        division,
-        skill: (doubles ? Number(joinForm.combinedSkill || 3) : Number(profile?.stats.skill_level || 0)),
-        partner_uid: partnerUid,
-        partner_name: partnerName,
-      });
-      if (outcome === 'already') { setJoinError('You are already registered for this event.'); return; }
-      trackJoin();
+    return register(registrationId(selectedEvent.id, user.uid, selectedEvent.category, joinForm.division), {
+      division,
+      skill: doubles ? Number(joinForm.combinedSkill || 3) : Number(profile?.stats.skill_level || 0),
+      partner_uid: partnerUid,
+      partner_name: partnerName,
+    }, async () => {
       // A new member's first pick becomes their profile division. Never overwrites a saved one.
+      // Explicit check: leagueDivision() would also accept values like "Men's Doubles".
       if (!leagueDivision(profile?.stats.league) && (joinForm.division === "Men's" || joinForm.division === "Women's")) {
         await updateDoc(doc(db, 'stats', user.uid), { league: joinForm.division, updated_at: Timestamp.now() })
           .catch((err) => console.warn('Could not save your division.', err));
       }
-
-      setSelectedEvent(null);
-      return true;
-    } catch { setJoinError('Could not join the event right now. Please try again.'); }
-    finally { setJoining(false); }
+    });
   };
 
   return {
