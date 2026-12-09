@@ -10,6 +10,9 @@ import { collection, documentId, getDocs, query, where } from 'firebase/firestor
 import { db } from '../../lib/firebase';
 import { fetchResultsFor } from '../matches/results';
 import { toMillis } from '../../utils/eventDates';
+import { leagueDivision } from '../../utils/skillLevels';
+
+const DIVISION_TAB: Record<string, DivTab> = { "Men's": 'mens', "Women's": 'womens' };
 
 /**
  * The one place that decides whether you may challenge someone. Previously this logic lived
@@ -32,7 +35,6 @@ export type ChallengeBlockReason =
   | 'not-ready'          // no league and/or no preferred courts set
   | 'no-ladder'          // no active ladder event right now
   | 'other-division'     // they play in a different league
-  | 'unsupported'        // doubles / Retired Pro — the ladder has no such division
   | 'pending'            // a challenge between you two is already open
   | 'cooldown'           // played them too recently
   | 'active-limit'       // already have 3 sent challenges open/accepted
@@ -43,7 +45,6 @@ export const CHALLENGE_BLOCK_LABEL: Record<Exclude<ChallengeBlockReason, null>, 
   'not-ready': 'Set your league and preferred courts to challenge',
   'no-ladder': 'No active ladder right now',
   'other-division': 'Different league',
-  unsupported: 'Challenges run in singles only',
   pending: 'Challenge already open',
   cooldown: 'Played recently',
   'active-limit': 'You can only have 3 open or accepted challenges at once. Finish or wait on one to send another.',
@@ -68,25 +69,17 @@ export function useChallengeRules() {
   const { stateWith, activeChallengesLeft } = ladderState;
   const conflicts = useCrossEventConflicts(user?.uid, ladder?.id);
 
-  const myDivision: DivTab | null = useMemo(() => {
-    const league = profile?.stats?.league || '';
-    if (inDivision(league, 'mens')) return 'mens';
-    if (inDivision(league, 'womens')) return 'womens';
-    return null;
-  }, [profile?.stats?.league]);
+  // Only Men's and Women's have a ladder; Retired Pro maps to its gender, doubles to none.
+  const myDivision: DivTab | null = useMemo(
+    () => DIVISION_TAB[leagueDivision(profile?.stats?.league)] ?? null,
+    [profile?.stats?.league],
+  );
 
   const ready = isReadyForMatches(profile);
 
-  /**
-   * Why this player can't be challenged, or null if they can.
-   * `supported` is false for surfaces the ladder has no division for (doubles, Retired Pro).
-   */
-  const blockReason = (
-    opponent: { user_id: string; league: string },
-    opts: { supported?: boolean } = {},
-  ): ChallengeBlockReason => {
+  /** Why this player can't be challenged, or null if they can. The check order is load-bearing. */
+  const blockReason = (opponent: { user_id: string; league: string }): ChallengeBlockReason => {
     if (!user || opponent.user_id === user.uid) return 'self';
-    if (opts.supported === false) return 'unsupported';
     if (!ready || !myDivision) return 'not-ready';
     if (!ladder) return 'no-ladder';
     if (!inDivision(opponent.league, myDivision)) return 'other-division';
@@ -149,16 +142,16 @@ export function useCrossEventConflicts(uid: string | undefined, ladderEventId: s
         getDocs(query(collection(db, 'matches'), where('player_1_uid', '==', uid))),
         getDocs(query(collection(db, 'matches'), where('player_2_uid', '==', uid))),
       ]);
-      const snap = { docs: [...s1.docs, ...s2.docs].filter((d) => d.data().category === 'tournament') };
+      const docs = [...s1.docs, ...s2.docs].filter((d) => d.data().category === 'tournament');
       // When each played fixture was first scored lives on its result entry.
-      const results = await fetchResultsFor(snap.docs.filter((d) => d.data().status === 'complete').map((d) => d.id));
+      const results = await fetchResultsFor(docs.filter((d) => d.data().status === 'complete').map((d) => d.id));
 
       // Unplayed fixtures, event_id → opponent uids. Played ones go to `playedAt` instead: a
       // walkover counts as played (it has a winner and pays points), so the test is a complete
       // match with a winner, not `isPlayedResult`.
       const perEvent = new Map<string, Set<string>>();
       const playedAt = new Map<string, number>();
-      snap.docs.forEach((d) => {
+      docs.forEach((d) => {
         const m = d.data();
         if (!m.event_id || m.event_id === ladderEventId) return; // different event only
         const opp = m.player_1_uid === uid ? m.player_2_uid : m.player_1_uid;
@@ -168,8 +161,7 @@ export function useCrossEventConflicts(uid: string | undefined, ladderEventId: s
           playedAt.set(opp, Math.max(playedAt.get(opp) ?? 0, when));
           return;
         }
-        if (!perEvent.has(m.event_id)) perEvent.set(m.event_id, new Set());
-        perEvent.get(m.event_id)!.add(opp);
+        perEvent.set(m.event_id, (perEvent.get(m.event_id) ?? new Set<string>()).add(opp));
       });
 
       // Someone with both a played and an unplayed fixture against me still has one to come.
@@ -177,8 +169,6 @@ export function useCrossEventConflicts(uid: string | undefined, ladderEventId: s
       const recentlyPlayed = new Set(
         [...playedAt.entries()].filter(([, when]) => when > cutoff).map(([opp]) => opp),
       );
-      if (perEvent.size === 0) { if (alive) setOpponents({ unplayed: new Set(), recentlyPlayed }); return; }
-
       // An event is completed once scoring stamps `completed_at`: every draw has played its final.
       const eids = [...perEvent.keys()];
       const completed = new Set<string>();
