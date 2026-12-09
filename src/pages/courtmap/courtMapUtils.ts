@@ -570,6 +570,4 @@ export function courtMarkerHtml(court: CourtWithCount, busiestCount = 0, metric?
   return soloMarkerSvg(s, '#94a3b8', 0.75);
 }
 
-export function pickleballMarkerHtml(): string {
-  return soloMarkerSvg(12, '#94a3b8', 0.75);
-}
+export const PICKLEBALL_MARKER_HTML = soloMarkerSvg(12, '#94a3b8', 0.75);
