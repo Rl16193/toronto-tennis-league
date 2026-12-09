@@ -14,7 +14,7 @@ import {
   parseDateStr,
   getProgramStatus,
   geocodeQuery, geocodeLocationId,
-  courtMarkerHtml, pickleballMarkerHtml, hasPublicHours,
+  courtMarkerHtml, PICKLEBALL_MARKER_HTML, hasPublicHours,
   GENERIC_OSM_TYPES,
   locationGeoCache,
 } from './courtmap/courtMapUtils';
@@ -55,9 +55,6 @@ const CourtMarker = React.memo<{ court: CourtWithCount; busiestCount: number; me
   },
 );
 
-// The pickleball marker HTML is a constant (no per-court variation), so it's hoisted out entirely.
-const PICKLEBALL_MARKER_HTML = pickleballMarkerHtml();
-
 const PickleballMarker = React.memo<{ pb: PickleballOnlyCourt; onSelect: (p: PickleballOnlyCourt) => void }>(
   ({ pb, onSelect }) => (
     <Marker longitude={pb.lng!} latitude={pb.lat!} anchor="center">
@@ -70,10 +67,6 @@ const PickleballMarker = React.memo<{ pb: PickleballOnlyCourt; onSelect: (p: Pic
   ),
 );
 
-// Filter option lists are fixed. Written inline they were rebuilt on every render (including
-// every search keystroke), handing FilterSelect a new array identity each time.
-// FilterSelect renders its own "All" entry for the empty value, so it isn't listed here.
-// Every option except Pickleball is a tennis-court filter — see displayedPickleballOnly.
 // The map bar's one View control: one view at a time.
 type MapView = 'all' | 'members' | 'd7' | 'd30' | 'reports';
 const VIEW_OPTIONS: { value: MapView; label: string; hint: string }[] = [
@@ -84,26 +77,28 @@ const VIEW_OPTIONS: { value: MapView; label: string; hint: string }[] = [
   { value: 'reports', label: 'Court reports',      hint: 'Courts with condition notes' },
 ];
 
-const COURT_TYPE_OPTIONS = [
-  { value: 'Tennis',     label: 'Tennis'                  },
-  { value: 'Pickleball', label: 'Pickleball'              },
-  { value: 'Public',     label: 'Public Tennis Courts'    },
-  { value: 'Club',       label: 'Tennis Clubs'            },
-  { value: 'Programs',   label: 'Tennis Programs'         },
-  { value: 'Bookings',   label: 'Court Bookings'          },
-  { value: 'OpenHours',  label: 'Clubs with Public Hours' },
+// Filter option lists are fixed, so FilterSelect gets a stable array; it adds its own "All" entry.
+// `test` is the option's court filter. 'Tennis' has none: every court in the list is a tennis site.
+// Every Type except Pickleball is a tennis-court filter — see displayedPickleballOnly.
+const COURT_TYPE_OPTIONS: { value: string; label: string; test?: (c: CourtWithCount) => boolean }[] = [
+  { value: 'Tennis',     label: 'Tennis' },
+  // Tennis sites that ALSO host pickleball; pickleball-only sites come in separately.
+  { value: 'Pickleball', label: 'Pickleball',              test: (c) => c.pickleballEntries.length > 0 },
+  { value: 'Public',     label: 'Public Tennis Courts',    test: (c) => c.courtType.toLowerCase() === 'public' },
+  { value: 'Club',       label: 'Tennis Clubs',            test: (c) => c.courtType.toLowerCase() === 'club' },
+  { value: 'Programs',   label: 'Tennis Programs',         test: (c) => c.hasPrograms },
+  { value: 'Bookings',   label: 'Court Bookings',          test: (c) => !!c.bookingUrl },
+  { value: 'OpenHours',  label: 'Clubs with Public Hours', test: hasPublicHours },
 ];
 const LIGHTS_OPTIONS = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const TORONTO_ZONE_OPTIONS = ZONE_NAMES.map((z) => ({ value: z, label: z }));
 // Total-court-count bands (on CsvCourt.numCourts). Non-overlapping: under 4, exactly 4, 5–8, over 8.
 const COURT_COUNT_OPTIONS = [
-  { value: 'lt4',  label: 'Under 4'      },
-  { value: 'eq4',  label: '4'            },
-  { value: '5to8', label: '5 – 8'       },
-  { value: 'gt8',  label: 'More than 8'  },
+  { value: 'lt4',  label: 'Under 4',     test: (n: number) => n < 4 },
+  { value: 'eq4',  label: '4',           test: (n: number) => n === 4 },
+  { value: '5to8', label: '5 – 8',       test: (n: number) => n >= 5 && n <= 8 },
+  { value: 'gt8',  label: 'More than 8', test: (n: number) => n > 8 },
 ];
-// Program status lives on the results header as pills (STATUS_PILLS in CourtMapElements), and
-// Age/Days are read off each row's pills — none of them are filter-panel controls any more.
 
 export const CourtMap: React.FC = () => {
   useEffect(() => { document.title = 'Toronto Tennis Court Finder · Racquets & Strings'; }, []);
@@ -121,7 +116,6 @@ export const CourtMap: React.FC = () => {
   const [fitBoundsData, setFitBoundsData] = useState<[number, number][]>([]);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
-  // courtTypeFilter also handles 'Programs' to switch to programs view
   const [courtTypeFilter, setCourtTypeFilter] = useState('');
   const [courtLightsFilter, setCourtLightsFilter] = useState('');
   // Multi-select: an empty set means "all" and applies no filtering. Selections within one filter
@@ -185,27 +179,16 @@ export const CourtMap: React.FC = () => {
   const displayedCourts = useMemo((): NearestCourt[] => {
     let list = courts;
     if (zoneFilters.size) list = list.filter((c) => zoneFilters.has(c.zone));
-    // 'Tennis' needs no clause — every court in this list is a tennis site. 'Pickleball' keeps only
-    // the tennis sites that ALSO host pickleball; the pickleball-only sites come in separately.
-    if (courtTypeFilter === 'Pickleball') list = list.filter((c) => c.pickleballEntries.length > 0);
-    if (courtTypeFilter === 'Public')    list = list.filter((c) => c.courtType.toLowerCase() === 'public');
-    if (courtTypeFilter === 'Club')      list = list.filter((c) => c.courtType.toLowerCase() === 'club');
-    if (courtTypeFilter === 'OpenHours') list = list.filter((c) => c.courtType.toLowerCase() === 'club' && hasPublicHours(c));
-    if (courtTypeFilter === 'Programs')  list = list.filter((c) => c.hasPrograms);
-    if (courtTypeFilter === 'Bookings')  list = list.filter((c) => !!c.bookingUrl);
-    if (courtLightsFilter === 'yes') list = list.filter((c) => c.lights);
-    if (courtLightsFilter === 'no')  list = list.filter((c) => !c.lights);
+    const typeTest = COURT_TYPE_OPTIONS.find((o) => o.value === courtTypeFilter)?.test;
+    if (typeTest) list = list.filter(typeTest);
+    if (courtLightsFilter) list = list.filter((c) => c.lights === (courtLightsFilter === 'yes'));
     if (courtCountFilters.size) {
-      list = list.filter((c) =>
-        (courtCountFilters.has('lt4')  && c.numCourts < 4) ||
-        (courtCountFilters.has('eq4')  && c.numCourts === 4) ||
-        (courtCountFilters.has('5to8') && c.numCourts >= 5 && c.numCourts <= 8) ||
-        (courtCountFilters.has('gt8')  && c.numCourts > 8));
+      list = list.filter((c) => COURT_COUNT_OPTIONS.some((o) => courtCountFilters.has(o.value) && o.test(c.numCourts)));
     }
     // Activity takes the map over while it is on: only courts busy in that window.
     if (activityWindow) list = list.filter((c) => activityOf(c) > 0);
     if (reportsOn) list = list.filter((c) => c.reports.length > 0);
-    if (!activityWindow && !reportsOn && !showAllCourts) list = list.filter((c) => c.count > 0);
+    if (view === 'members') list = list.filter((c) => c.count > 0);
 
     return list
       .map((c) => ({ ...c, distKm: userCoords ? haversineKm(userCoords.lat, userCoords.lng, c.lat, c.lng) : 0 }))
@@ -217,23 +200,14 @@ export const CourtMap: React.FC = () => {
         if (b.count !== a.count) return b.count - a.count;
         return a.dropdown.localeCompare(b.dropdown);
       });
-  }, [courts, zoneFilters, courtTypeFilter, courtLightsFilter, courtCountFilters, userCoords, showAllCourts, activityWindow, reportsOn]);
+  }, [courts, zoneFilters, courtTypeFilter, courtLightsFilter, courtCountFilters, userCoords, view, activityWindow, reportsOn]);
 
   const displayedPickleballOnly = useMemo((): PickleballOnlyCourt[] => {
     // Pickleball-only sites belong to All and Pickleball alone — every other Type is a tennis-court
-    // filter, and a pickleball park is not a public tennis court, a tennis club, or bookable.
-    const pickleballAsked = courtTypeFilter === 'Pickleball';
-    if (courtTypeFilter && !pickleballAsked) return [];
-    // These sites carry no check-in counts, so the default "courts with players" view would always
-    // hide them. Asking for Pickleball explicitly overrides that; All still respects the toggle.
-    if (!showAllCourts && !pickleballAsked) return [];
-    let list = pickleballOnly;
-    if (zoneFilters.size) {
-      list = list.filter((pb) =>
-        pb.lat !== undefined && pb.lng !== undefined && zoneFilters.has(getZone(pb.lat, pb.lng)),
-      );
-    }
-    return list;
+    // filter. They carry no counts, so only the All view (or asking for Pickleball) shows them.
+    if (courtTypeFilter !== 'Pickleball' && (courtTypeFilter || !showAllCourts)) return [];
+    return pickleballOnly.filter((pb) => pb.lat !== undefined && pb.lng !== undefined
+      && (!zoneFilters.size || zoneFilters.has(getZone(pb.lat, pb.lng))));
   }, [pickleballOnly, courtTypeFilter, zoneFilters, showAllCourts]);
 
   // ── Filtered programs ────────────────────────────────────────────────────────
@@ -270,9 +244,7 @@ export const CourtMap: React.FC = () => {
       const ra = rank(a); const rb = rank(b);
       if (ra !== rb) return ra - rb;
       const da = startOf(a); const db_ = startOf(b);
-      if (!da && !db_) return 0;
-      if (!da) return 1;
-      if (!db_) return -1;
+      if (!da || !db_) return Number(!da) - Number(!db_); // undated rows last
       // Past runs newest-first; everything else soonest-first.
       return ra === 2 ? db_.getTime() - da.getTime() : da.getTime() - db_.getTime();
     });
@@ -290,6 +262,21 @@ export const CourtMap: React.FC = () => {
       );
     } catch { /* map not ready */ }
   }, [fitBoundsData]);
+
+  // Fit the map to a point plus the five nearest of `pts`.
+  const fitNear = useCallback((coords: { lat: number; lng: number }, pts: { lat?: number; lng?: number }[]) => {
+    const nearest5 = pts
+      .filter((p): p is { lat: number; lng: number } => p.lat !== undefined && p.lng !== undefined)
+      .map((p) => ({ p, dist: haversineKm(coords.lat, coords.lng, p.lat, p.lng) }))
+      .sort((a, b) => a.dist - b.dist).slice(0, 5);
+    setFitBoundsData([[coords.lat, coords.lng], ...nearest5.map(({ p }) => [p.lat, p.lng] as [number, number])]);
+  }, []);
+
+  // A typed or picked address, or the browser's location: the list sorts by distance from it.
+  const focusOn = useCallback((coords: { lat: number; lng: number }) => {
+    setUserCoords(coords);
+    fitNear(coords, courts);
+  }, [courts, fitNear]);
 
   // ── Search ───────────────────────────────────────────────────────────────────
   const getCoords = useCallback(async (q: string) => {
@@ -317,18 +304,11 @@ export const CourtMap: React.FC = () => {
         setSearchError("Address not found — try a more specific address (e.g. '123 Bloor St W' or 'Danforth & Pape')");
         return;
       }
-      setUserCoords(coords);
       if (!isPrograms) {
-        const nearest5 = courts
-          .map((c) => ({ lat: c.lat, lng: c.lng, dist: haversineKm(coords.lat, coords.lng, c.lat, c.lng) }))
-          .sort((a, b) => a.dist - b.dist).slice(0, 5);
-        setFitBoundsData([[coords.lat, coords.lng], ...nearest5.map((c) => [c.lat, c.lng] as [number, number])]);
+        focusOn(coords);
       } else {
-        const withCoords = programs.filter((p) => p.lat !== undefined);
-        const nearest5 = withCoords
-          .map((p) => ({ lat: p.lat!, lng: p.lng!, dist: haversineKm(coords.lat, coords.lng, p.lat!, p.lng!) }))
-          .sort((a, b) => a.dist - b.dist).slice(0, 5);
-        setFitBoundsData([[coords.lat, coords.lng], ...nearest5.map((p) => [p.lat, p.lng] as [number, number])]);
+        setUserCoords(coords);
+        fitNear(coords, programs);
 
         if (!geocodingActiveRef.current) {
           geocodingActiveRef.current = true;
@@ -354,7 +334,7 @@ export const CourtMap: React.FC = () => {
     } finally {
       setSearching(false);
     }
-  }, [searchQuery, courts, programs, isPrograms, getCoords, setPrograms, trackMap]);
+  }, [searchQuery, courts, programs, isPrograms, getCoords, setPrograms, trackMap, focusOn, fitNear]);
 
   const handleClear = useCallback(() => {
     setSearchQuery('');
@@ -443,14 +423,9 @@ export const CourtMap: React.FC = () => {
   // Near me: the browser's location stands in for a typed address, so the list sorts by distance
   // and the map fits you plus the five nearest courts, exactly as a search does.
   const handleNearMe = useCallback((e: GeolocateResultEvent) => {
-    const coords = { lat: e.coords.latitude, lng: e.coords.longitude };
     setSearchError('');
-    setUserCoords(coords);
-    const nearest5 = courts
-      .map((c) => ({ lat: c.lat, lng: c.lng, dist: haversineKm(coords.lat, coords.lng, c.lat, c.lng) }))
-      .sort((a, b) => a.dist - b.dist).slice(0, 5);
-    setFitBoundsData([[coords.lat, coords.lng], ...nearest5.map((c) => [c.lat, c.lng] as [number, number])]);
-  }, [courts]);
+    focusOn({ lat: e.coords.latitude, lng: e.coords.longitude });
+  }, [focusOn]);
 
   const applySuggestion = useCallback((s: SuggestionItem) => {
     setSuggestions([]);
@@ -462,14 +437,10 @@ export const CourtMap: React.FC = () => {
       setSearchQuery(s.label);
       lastGeocodedQuery.current = s.label;
       lastGeocodedCoords.current = coords;
-      setUserCoords(coords);
-      const nearest5 = courts
-        .map((c) => ({ lat: c.lat, lng: c.lng, dist: haversineKm(coords.lat, coords.lng, c.lat, c.lng) }))
-        .sort((a, b) => a.dist - b.dist).slice(0, 5);
-      setFitBoundsData([[coords.lat, coords.lng], ...nearest5.map((c) => [c.lat, c.lng] as [number, number])]);
+      focusOn(coords);
       trackMap('search', { search_term: s.label.slice(0, 100), view: isPrograms ? 'programs' : 'courts', found: true });
     }
-  }, [courts, handleSelectCourt, isPrograms, trackMap]);
+  }, [focusOn, handleSelectCourt, isPrograms, trackMap]);
 
   // ── Shared pieces (rendered in the desktop sidebar AND the mobile overlay/sheet) ─────────────
   const resultsBody = !isPrograms ? (
@@ -610,12 +581,9 @@ export const CourtMap: React.FC = () => {
             />
           ))}
 
-          {displayedPickleballOnly
-            .filter((pb) => pb.lat !== undefined)
-            .map((pb, i) => (
-              <PickleballMarker key={`pb-${i}`} pb={pb} onSelect={handleSelectPickleball} />
-            ))
-          }
+          {displayedPickleballOnly.map((pb, i) => (
+            <PickleballMarker key={`pb-${i}`} pb={pb} onSelect={handleSelectPickleball} />
+          ))}
 
           {selectedCourt && (
             <Popup
