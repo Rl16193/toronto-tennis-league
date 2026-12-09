@@ -29,10 +29,9 @@ import { easeOut, tapScale } from '../../lib/motion';
 /**
  * Hero backdrop — the "Tennis Hero Loop" animation exported from Claude Design as video.
  *
- * All four are EMPTY until the files land, and an empty value is a supported state, not a bug: the
- * dark gradient underneath is the intended placeholder, so nothing renders broken while we wait.
- * Drop the exports in `public/hero/` and fill these in. The poster alone is enough to go live —
- * video is an enhancement layered over it, never a requirement.
+ * The files live in `public/hero/`. An empty value is a supported state, not a bug: the dark
+ * gradient underneath is the placeholder, so blanking one renders nothing broken. The poster alone
+ * is enough — video is an enhancement layered over it, never a requirement.
  *
  * Wide files are 16:9, portrait files 9:16. The portrait pair exists because the hero is a tall
  * narrow box on a phone, and cropping the wide board to it loses about three quarters of its width,
@@ -512,14 +511,15 @@ export const FloatingCtaStack: React.FC<{
   );
 };
 
-// ── Newsletter sheet ─────────────────────────────────────────────────────────
+// ── Newsletter and volunteer sheets ──────────────────────────────────────────
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const SubscribeSheet: React.FC<{
-  onClose: () => void;
-  onSubscribe: (email: string) => Promise<void>;
-  defaultEmail?: string;
-}> = ({ onClose, onSubscribe, defaultEmail = '' }) => {
+// The one email form both sheets use: an email field, the sheet's own fields, and a done state.
+const EmailFormSheet: React.FC<{
+  title: string; intro: React.ReactNode; success: React.ReactNode; submitLabel: string; failText: string;
+  onClose: () => void; defaultEmail: string;
+  validate?: () => string; send: (email: string) => Promise<void>; children?: React.ReactNode;
+}> = ({ title, intro, success, submitLabel, failText, onClose, defaultEmail, validate, send, children }) => {
   const [email, setEmail] = useState(defaultEmail);
   const [status, setStatus] = useState<'idle' | 'saving' | 'done'>('idle');
   const [error, setError] = useState('');
@@ -527,31 +527,30 @@ export const SubscribeSheet: React.FC<{
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const address = email.trim();
-    if (!EMAIL_RE.test(address)) { setError('Please enter a valid email address.'); return; }
+    const invalid = !EMAIL_RE.test(address) ? 'Please enter a valid email address.' : validate?.();
+    if (invalid) { setError(invalid); return; }
     setError('');
     setStatus('saving');
     try {
-      await onSubscribe(address);
+      await send(address);
       setStatus('done');
     } catch {
       setStatus('idle');
-      setError('Could not sign you up just now. Please try again.');
+      setError(failText);
     }
   };
 
   return (
-    <Sheet onClose={onClose} title="Newsletter" maxWidthClassName="max-w-md">
+    <Sheet onClose={onClose} title={title} maxWidthClassName="max-w-md">
       <div className="p-6 pt-3 space-y-4">
         {status === 'done' ? (
           <>
-            <AlertMessage tone="success">You&apos;re on the list. See you on court.</AlertMessage>
+            <AlertMessage tone="success">{success}</AlertMessage>
             <Button variant="clay" className="w-full" onClick={onClose}>Done</Button>
           </>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <p className="text-sm text-fg/70">
-              Stay updated with the latest tennis news, trends and learn more about the public courts of Toronto.
-            </p>
+            <p className="text-sm text-fg/70">{intro}</p>
             <Input
               label="Email"
               type="email"
@@ -561,14 +560,10 @@ export const SubscribeSheet: React.FC<{
               onChange={(e) => setEmail(e.target.value)}
               required
             />
+            {children}
             {error && <AlertMessage tone="error">{error}</AlertMessage>}
-            <Button
-              type="submit"
-              variant="lime"
-              className="w-full"
-              isLoading={status === 'saving'}
-            >
-              Subscribe
+            <Button type="submit" variant="lime" className="w-full" isLoading={status === 'saving'}>
+              {submitLabel}
             </Button>
           </form>
         )}
@@ -577,8 +572,19 @@ export const SubscribeSheet: React.FC<{
   );
 };
 
+export const SubscribeSheet: React.FC<{
+  onClose: () => void;
+  onSubscribe: (email: string) => Promise<void>;
+  defaultEmail?: string;
+}> = ({ onClose, onSubscribe, defaultEmail = '' }) => (
+  <EmailFormSheet
+    title="Newsletter" submitLabel="Subscribe" onClose={onClose} defaultEmail={defaultEmail} send={onSubscribe}
+    intro="Stay updated with the latest tennis news, trends and learn more about the public courts of Toronto."
+    success={<>You&apos;re on the list. See you on court.</>}
+    failText="Could not sign you up just now. Please try again."
+  />
+);
 
-// ── Volunteer sheet ──────────────────────────────────────────────────────────
 // Always shown, member or not: unlike the newsletter, an account cannot answer which activity you
 // want or what your note says. A member's email is prefilled and their uid rides along.
 export const VolunteerSheet: React.FC<{
@@ -586,85 +592,40 @@ export const VolunteerSheet: React.FC<{
   onSubmit: (signup: Omit<VolunteerSignup, 'uid' | 'userName'>) => Promise<void>;
   defaultEmail?: string;
 }> = ({ onClose, onSubmit, defaultEmail = '' }) => {
-  const [email, setEmail] = useState(defaultEmail);
   const [activity, setActivity] = useState('');
   const [note, setNote] = useState('');
-  const [status, setStatus] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [error, setError] = useState('');
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const address = email.trim();
-    if (!EMAIL_RE.test(address)) { setError('Please enter a valid email address.'); return; }
-    if (!activity) { setError('Please choose an activity.'); return; }
-    setError('');
-    setStatus('saving');
-    try {
-      await onSubmit({ email: address, activity, note });
-      setStatus('done');
-    } catch {
-      setStatus('idle');
-      setError('Could not send that just now. Please try again.');
-    }
-  };
-
   return (
-    <Sheet onClose={onClose} title="Volunteer with Us" maxWidthClassName="max-w-md">
-      <div className="p-6 pt-3 space-y-4">
-        {status === 'done' ? (
-          <>
-            <AlertMessage tone="success">Thank you. We&apos;ll be in touch about helping out.</AlertMessage>
-            <Button variant="clay" className="w-full" onClick={onClose}>Done</Button>
-          </>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <p className="text-sm text-fg/70">
-              Tell us where you&apos;d like to help and we&apos;ll find you something to do.
-            </p>
-            <Input
-              label="Email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <SelectField
-              label="Activity"
-              title="Where would you like to help?"
-              placeholder="Choose an activity"
-              options={VOLUNTEER_ACTIVITIES}
-              value={activity}
-              onChange={setActivity}
-              required
-            />
-            <div className="w-full space-y-1.5">
-              <label htmlFor="volunteer-note" className={fieldLabelCls}>Note</label>
-              <textarea
-                id="volunteer-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={3}
-                maxLength={2000}
-                placeholder="e.g. I'd like to help organize events, socials, etc."
-                className="w-full rounded-2xl bg-tennis-surface/50 border border-fg/25 px-4 py-3 text-fg
-                           placeholder-fg/70 transition-[border-color,box-shadow] duration-200 resize-y
-                           focus:border-clay focus:ring-2 focus:ring-clay/20 outline-none"
-              />
-            </div>
-            {error && <AlertMessage tone="error">{error}</AlertMessage>}
-            <Button
-              type="submit"
-              variant="lime"
-              className="w-full"
-              isLoading={status === 'saving'}
-            >
-              Sign me up
-            </Button>
-          </form>
-        )}
+    <EmailFormSheet
+      title="Volunteer with Us" submitLabel="Sign me up" onClose={onClose} defaultEmail={defaultEmail}
+      intro={<>Tell us where you&apos;d like to help and we&apos;ll find you something to do.</>}
+      success={<>Thank you. We&apos;ll be in touch about helping out.</>}
+      failText="Could not send that just now. Please try again."
+      validate={() => (activity ? '' : 'Please choose an activity.')}
+      send={(email) => onSubmit({ email, activity, note })}
+    >
+      <SelectField
+        label="Activity"
+        title="Where would you like to help?"
+        placeholder="Choose an activity"
+        options={VOLUNTEER_ACTIVITIES}
+        value={activity}
+        onChange={setActivity}
+        required
+      />
+      <div className="w-full space-y-1.5">
+        <label htmlFor="volunteer-note" className={fieldLabelCls}>Note</label>
+        <textarea
+          id="volunteer-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          maxLength={2000}
+          placeholder="e.g. I'd like to help organize events, socials, etc."
+          className="w-full rounded-2xl bg-tennis-surface/50 border border-fg/25 px-4 py-3 text-fg
+                     placeholder-fg/70 transition-[border-color,box-shadow] duration-200 resize-y
+                     focus:border-clay focus:ring-2 focus:ring-clay/20 outline-none"
+        />
       </div>
-    </Sheet>
+    </EmailFormSheet>
   );
 };
