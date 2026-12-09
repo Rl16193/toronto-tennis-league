@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDocs, getDoc, doc, collection } from 'firebase/firestore';
+import { getDoc, doc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { ActivityBreakdown, CourtWithCount, TennisProgram, PickleballOnlyCourt, CsvCourt } from './courtMapUtils';
 import { EMPTY_ACTIVITY, parseCourts, parsePrograms, getPickleballMappings, matchCourtName } from './courtMapUtils';
@@ -10,6 +10,7 @@ import { courtKey } from '../../utils/courtKey';
 type ActivityWindow = { byKey?: Record<string, Partial<ActivityBreakdown> | number>; byName?: Record<string, number> };
 const activityTotal = (b: ActivityBreakdown) => b.scores + b.checkins + b.waiting_board + b.queue + b.condition;
 type ActivityAggregate = { d7?: ActivityWindow; d30?: ActivityWindow };
+const KEYED_KINDS = ['checkins', 'waiting_board', 'queue', 'condition'] as const;
 
 // sessionStorage is ~5 MB per origin, so anything over this simply isn't cached (writing it would
 // just throw QuotaExceededError into the catch below). Both CSVs now fit comfortably: the raw
@@ -30,6 +31,34 @@ const fetchCsv = async (url: string): Promise<string> => {
   return text;
 };
 
+const withTimeout = <T,>(p: Promise<T>, ms = 10_000) =>
+  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+// One activity window → per-dropdown breakdown. `byKey` is keyed by court_key; `byName` holds
+// free-text court names off scores and goes through matchCourtName, like the preference counts.
+function resolveActivity(
+  win: ActivityWindow | undefined, slugToDropdown: Map<string, string>,
+  byDropdown: Map<string, CsvCourt>, byName: Map<string, CsvCourt>,
+): Map<string, ActivityBreakdown> {
+  const m = new Map<string, ActivityBreakdown>();
+  const row = (dropdown: string) => {
+    if (!m.has(dropdown)) m.set(dropdown, { ...EMPTY_ACTIVITY });
+    return m.get(dropdown)!;
+  };
+  for (const [key, kinds] of Object.entries(win?.byKey ?? {})) {
+    const dropdown = slugToDropdown.get(key);
+    // A plain number is the pre-breakdown shape (function not yet redeployed): no pills.
+    if (!dropdown || typeof kinds !== 'object') continue;
+    const r = row(dropdown);
+    for (const k of KEYED_KINDS) r[k] += kinds[k] ?? 0;
+  }
+  for (const [name, n] of Object.entries(win?.byName ?? {})) {
+    const matched = matchCourtName(name, byDropdown, byName);
+    if (matched) row(matched.dropdown).scores += n;
+  }
+  return m;
+}
+
 export function useCourtData(): {
   courts: CourtWithCount[];
   programs: TennisProgram[];
@@ -48,13 +77,10 @@ export function useCourtData(): {
     let cancelled = false;
 
     const load = async () => {
-      // Only the small courts file (~36 KB) is awaited. The programs file is ~9.5 MB and used to
-      // sit in the same Promise.all, so nothing rendered until it had fully downloaded and its
-      // 29k rows had been parsed — that was the Court Map's "loading" screen. It now streams in
-      // behind the map, and the two Firestore-derived passes below merge in independently.
+      // Only the small courts file (~36 KB) is awaited; the programs file and the Firestore
+      // counts merge in behind the map, independently.
       const courtsCsv = await fetchCsv('/Tennis Courts Facilities - 4326.csv');
       if (cancelled) return;
-      setLoadingProgress(40);
 
       const rawCourts = parseCourts(courtsCsv);
       const byDropdown = new Map<string, CsvCourt>();
@@ -65,123 +91,52 @@ export function useCourtData(): {
       }
 
       const { pbByDropdown, pbOnly } = getPickleballMappings(byDropdown, byName);
-      if (cancelled) return;
       setPickleballOnly(pbOnly);
-      setLoadingProgress(70);
 
       // `hasPrograms` starts false and is filled in by the programs pass below.
       setCourts(rawCourts.map((c) => ({
-        ...c, count: 0,
-        activity7: 0,
-        activity30: 0,
-        activityBreakdown7: EMPTY_ACTIVITY,
-        activityBreakdown30: EMPTY_ACTIVITY,
-        reports: [],
-        reportCount: 0,
-        hasPrograms: false,
+        ...c, count: 0, activity7: 0, activity30: 0,
+        activityBreakdown7: EMPTY_ACTIVITY, activityBreakdown30: EMPTY_ACTIVITY,
+        reports: [], reportCount: 0, hasPrograms: false,
         pickleballEntries: pbByDropdown.get(c.dropdown) ?? [],
       })));
       setLoadingProgress(100);
       setLoading(false);
 
-      // ── Player counts per court (independent, merged by dropdown) ──────────────
+      // ── Player counts, activity and reports per court ───────────────────────────
+      // One document, written every 6h by aggregateCourtCounts (functions/courtCounts.js). Its
+      // count keys are raw preferred_courts strings, so court-name matching still happens here.
+      // There is no client fallback: if the doc is missing, counts stay 0.
       const loadCounts = async () => {
-        const TIMEOUT_MS = 10_000;
-        const withTimeout = <T,>(p: Promise<T>) =>
-          Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS))]);
+        const aggSnap = await withTimeout(getDoc(doc(db, 'site_stats', 'court_counts')));
+        if (cancelled || !aggSnap.exists()) return;
+        const data = aggSnap.data();
+        const reports = (data.reports ?? {}) as Record<string, string[]>;
+        const reportCounts = (data.report_counts ?? {}) as Record<string, number>;
+        const activity = (data.activity ?? {}) as ActivityAggregate;
 
-        // Preferred path: one document, written every 6h by the aggregateCourtCounts function
-        // (functions/courtCounts.js). Its keys are raw preferred_courts strings, so the
-        // court-name matching still happens here — over a few hundred distinct strings rather
-        // than over every user in the app.
-        try {
-          const aggSnap = await withTimeout(getDoc(doc(db, 'site_stats', 'court_counts')));
-          const data = aggSnap.exists() ? aggSnap.data() : undefined;
-          const raw = data?.counts as Record<string, number> | undefined;
+        const slugToDropdown = new Map(rawCourts.map((c) => [courtKey(c.dropdown), c.dropdown]));
+        const a7 = resolveActivity(activity.d7, slugToDropdown, byDropdown, byName);
+        const a30 = resolveActivity(activity.d30, slugToDropdown, byDropdown, byName);
+        const counts = new Map<string, number>();
+        for (const [pref, n] of Object.entries((data.counts ?? {}) as Record<string, number>)) {
+          const matched = matchCourtName(pref, byDropdown, byName);
+          if (matched) counts.set(matched.dropdown, (counts.get(matched.dropdown) ?? 0) + n);
+        }
 
-          // Recent activity rides along in the same document. Its `byKey` half is already keyed
-          // by court_key, so it only needs slugifying our own dropdown to line up; the `byName`
-          // half is free-text court names off match docs and goes through matchCourtName, the
-          // same one-place-only resolution the preference counts use.
-          // Latest court-condition notes, keyed by court_key like activity.byKey.
-          const reports = data?.reports as Record<string, string[]> | undefined;
-          const reportCounts = (data?.report_counts ?? {}) as Record<string, number>;
-          if (reports && !cancelled) {
-            setCourts((prev) => prev.map((c) => {
-              const notes = reports[courtKey(c.dropdown)] ?? [];
-              return { ...c, reports: notes, reportCount: reportCounts[courtKey(c.dropdown)] ?? notes.length };
-            }));
-          }
-
-          const activity = data?.activity as ActivityAggregate | undefined;
-          if (activity) {
-            const resolve = (win?: ActivityWindow) => {
-              const m = new Map<string, ActivityBreakdown>();
-              if (!win) return m;
-              const row = (dropdown: string) => {
-                if (!m.has(dropdown)) m.set(dropdown, { ...EMPTY_ACTIVITY });
-                return m.get(dropdown)!;
-              };
-              const byKeySlug = new Map<string, string>();
-              for (const c of rawCourts) byKeySlug.set(courtKey(c.dropdown), c.dropdown);
-              for (const [key, kinds] of Object.entries(win.byKey ?? {})) {
-                const dropdown = byKeySlug.get(key);
-                // A plain number is the pre-breakdown shape (function not yet redeployed): no pills.
-                if (!dropdown || typeof kinds !== 'object') continue;
-                const r = row(dropdown);
-                r.checkins += kinds.checkins ?? 0;
-                r.waiting_board += kinds.waiting_board ?? 0;
-                r.queue += kinds.queue ?? 0;
-                r.condition += kinds.condition ?? 0;
-              }
-              for (const [name, n] of Object.entries(win.byName ?? {})) {
-                const matched = matchCourtName(name, byDropdown, byName);
-                if (matched) row(matched.dropdown).scores += n;
-              }
-              return m;
-            };
-            const a7 = resolve(activity.d7);
-            const a30 = resolve(activity.d30);
-            if (!cancelled) {
-              setCourts((prev) => prev.map((c) => {
-                const b7 = a7.get(c.dropdown) ?? EMPTY_ACTIVITY;
-                const b30 = a30.get(c.dropdown) ?? EMPTY_ACTIVITY;
-                return { ...c, activity7: activityTotal(b7), activity30: activityTotal(b30), activityBreakdown7: b7, activityBreakdown30: b30 };
-              }));
-            }
-          }
-
-          if (raw && Object.keys(raw).length) {
-            if (cancelled) return;
-            const aggMap = new Map<string, number>();
-            for (const [pref, n] of Object.entries(raw)) {
-              const matched = matchCourtName(pref, byDropdown, byName);
-              if (matched) aggMap.set(matched.dropdown, (aggMap.get(matched.dropdown) ?? 0) + n);
-            }
-            setCourts((prev) => prev.map((c) => ({ ...c, count: aggMap.get(c.dropdown) ?? 0 })));
-            return;
-          }
-        } catch { /* aggregate unavailable — fall through to computing it client-side */ }
-
-        // Fallback: the original in-browser computation. Kept so the page still works before the
-        // Cloud Function is deployed, and if the aggregate doc is ever missing or empty.
-        // No 90-day activity filter here: lastActive is private (contacts), so a visitor can't read it.
-        const prefsSnap = await withTimeout(getDocs(collection(db, 'preferences')));
-        if (cancelled) return;
-
-        const courtCountMap = new Map<string, number>();
-        prefsSnap.forEach((d) => {
-          const preferred: string[] = d.data().preferred_courts || [];
-          if (!preferred.length) return;
-          for (const pref of preferred) {
-            const matched = matchCourtName(pref, byDropdown, byName);
-            if (matched) courtCountMap.set(matched.dropdown, (courtCountMap.get(matched.dropdown) ?? 0) + 1);
-          }
-        });
-
-        if (cancelled) return;
         // Functional update: the programs pass may have already patched `hasPrograms`.
-        setCourts((prev) => prev.map((c) => ({ ...c, count: courtCountMap.get(c.dropdown) ?? 0 })));
+        setCourts((prev) => prev.map((c) => {
+          const key = courtKey(c.dropdown);
+          const notes = reports[key] ?? [];
+          const b7 = a7.get(c.dropdown) ?? EMPTY_ACTIVITY;
+          const b30 = a30.get(c.dropdown) ?? EMPTY_ACTIVITY;
+          return {
+            ...c, count: counts.get(c.dropdown) ?? 0,
+            reports: notes, reportCount: reportCounts[key] ?? notes.length,
+            activity7: activityTotal(b7), activity30: activityTotal(b30),
+            activityBreakdown7: b7, activityBreakdown30: b30,
+          };
+        }));
       };
 
       // ── Programs ───────────────────────────────────────────────────────────────
@@ -193,15 +148,9 @@ export function useCourtData(): {
         if (cancelled || !programsCsv) return;
 
         const parsedPrograms = parsePrograms(programsCsv, byDropdown, byName);
-        const programDropdowns = new Set<string>();
-        for (const prog of parsedPrograms) {
-          if (prog.lat !== undefined) {
-            const c = matchCourtName(prog.locationName, byDropdown, byName);
-            if (c) programDropdowns.add(c.dropdown.toLowerCase());
-          }
-        }
-
-        if (cancelled) return;
+        const programDropdowns = new Set(parsedPrograms
+          .filter((p) => p.lat !== undefined && p.matchedDropdown)
+          .map((p) => p.matchedDropdown!.toLowerCase()));
         setPrograms(parsedPrograms);
         // Functional update: the counts pass may have already landed.
         setCourts((prev) => prev.map((c) => ({

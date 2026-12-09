@@ -5,8 +5,7 @@
 // growing linearly with membership, on every visit.
 //
 // This recomputes the same numbers server-side on a schedule and parks them in one document the
-// client reads instead. The client keeps a fallback to the old in-browser path, so nothing breaks
-// before this is deployed (or if the doc is ever missing).
+// client reads instead. The client has no fallback: if this doc is missing, counts read 0.
 //
 // Deliberately stores counts keyed by the RAW `preferred_courts` string, not by resolved court
 // name: resolving requires the courts CSV and `matchCourtName`, which live in client code. Keeping
