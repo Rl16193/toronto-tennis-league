@@ -54,7 +54,11 @@ exports.weeklyRankSnapshot = onSchedule(
       ranked.forEach((p, i) => {
         const position = i + 1;
         const old = p.rankPosition;
-        if (old === position) return; // no change
+        if (old === position) {
+          // Unchanged this week: the arrow goes flat, once; no history entry.
+          if (p.rankTrend !== 'flat') ops.push({ uid: p.uid, position, trend: 'flat', move: 0, historyDir: null });
+          return;
+        }
         const trend = old === null ? 'flat' : position < old ? 'up' : 'down';
         const move = old === null ? 0 : Math.abs(old - position);
         ops.push({ uid: p.uid, position, trend, move, historyDir: old === null ? null : trend });
