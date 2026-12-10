@@ -7,7 +7,7 @@ import { Button, buttonCls } from '../../components/Button';
 import { Sheet } from '../../components/Sheet';
 import { Input, fieldLabelCls } from '../../components/Input';
 import { SelectField } from '../../components/SelectField';
-import { DONATE_URL } from '../../components/FooterElements';
+import { CONTRIBUTE_URL } from '../../components/FooterElements';
 import { VOLUNTEER_ACTIVITIES, VolunteerSignup } from '../../lib/volunteer';
 import { AlertMessage } from '../../components/AlertMessage';
 import { TennisEvent } from '../../types';
@@ -363,12 +363,12 @@ export const SupportBand: React.FC<{ onVolunteer: () => void }> = ({ onVolunteer
       </p>
 
       {/* Side by side wherever they fit, stacked and full width on a phone, where two pills need
-          about 310px and the card has under 300. Contribute is hidden while DONATE_URL is empty
+          about 310px and the card has under 300. Contribute is hidden while CONTRIBUTE_URL is empty
           (no payment gateway yet) and appears the moment the URL is filled in. */}
       <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
-        {DONATE_URL && (
+        {CONTRIBUTE_URL && (
           <a
-            href={DONATE_URL}
+            href={CONTRIBUTE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={`${buttonCls('lime')} w-full sm:w-auto`}
@@ -461,7 +461,7 @@ export const FaqSection: React.FC = () => {
 // indicator on a notched phone rather than sitting under it. z-40 keeps it under the bar (z-50)
 // and under sheets (z-100).
 //
-// It is a COLUMN on purpose. Donate is coming and layers in above Subscribe — add it as the first
+// It is a COLUMN on purpose. Contribute is coming and layers in above Subscribe — add it as the first
 // child here and the spacing, safe-area inset and stacking all still hold. Portalled to <body> by
 // Home.tsx: Layout's animated <main> transforms on route change, and a transformed ancestor
 // re-bases `position: fixed` — the same reason Sheet and Toast portal.
