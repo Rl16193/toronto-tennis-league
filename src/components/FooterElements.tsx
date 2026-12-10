@@ -9,10 +9,10 @@ export const SITE_HOST = 'racquetsandstrings.ca';
 export const CONTACT_EMAIL = 'events@racquetsandstrings.ca';
 export const INSTAGRAM_URL = 'https://www.instagram.com/racqnstringstoronto';
 export const WHATSAPP_URL = 'https://chat.whatsapp.com/Bh7OVww9e08GP4TuoFF5NX';
-/** Donation destination, for the Donate button still to be added above Subscribe in the
- *  homepage's floating stack (FloatingCtaStack, pages/home/HomeElements.tsx). Nothing reads this
- *  yet. Drop the payment link in here (Stripe/PayPal/etc.) when that button lands. */
-export const DONATE_URL = '';
+/** Contribution destination for the homepage Contribute button (SupportBand, HomeElements.tsx),
+ *  hidden while this is empty. Drop the payment link in here (Stripe/PayPal/etc.) when it is
+ *  ready. */
+export const CONTRIBUTE_URL = '';
 /** The current Terms/Privacy Policy took effect on this date (local midnight). A member whose
  *  contacts.consent_at is earlier, or null, is asked to agree again (ConsentSheet). */
 export const PRIVACY_EFFECTIVE = new Date(2026, 10, 14);

@@ -20,7 +20,7 @@
   /* Clay stays the accent color in both themes — only the neutrals below flip. */
   --color-clay: #FF6B35;
   --color-clay-dark: #E84A27;
-  /* CTA accent — Donate / Subscribe / Volunteer ONLY. The label is always `text-ink` (fixed
+  /* CTA accent — Contribute / Subscribe / Volunteer ONLY. The label is always `text-ink` (fixed
      dark green), never `text-fg`, because the lime fill is light in BOTH themes. Ink on lime
      measures ~9.5:1 dark and ~5.5:1 light. Do not reach for lime for anything else. */
   --color-lime: #d4f542;

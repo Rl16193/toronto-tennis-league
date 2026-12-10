@@ -12,7 +12,7 @@ const variants = {
   outline: 'border-2 border-clay text-clay hover:bg-clay hover:text-white',
   ghost: 'hover:bg-fg/10 text-fg',
   white: 'bg-white hover:bg-white/90 text-ink shadow-lg shadow-black/10',
-  // Support CTAs only (Donate / Subscribe / Volunteer). `text-ink` is deliberate and fixed:
+  // Support CTAs only (Contribute / Subscribe / Volunteer). `text-ink` is deliberate and fixed:
   // the lime fill is light in BOTH themes, so `text-fg` would go invisible in dark. See index.css.
   lime: 'bg-lime hover:bg-lime-press text-ink shadow-lg shadow-lime/20',
 };
