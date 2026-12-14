@@ -395,6 +395,34 @@ describe('server-only collections', () => {
     await assertFails(deleteDoc(doc(as('p2'), 'notifications/n1')));
     await assertSucceeds(deleteDoc(doc(as('p1'), 'notifications/n1')));
   });
+  test('ranking_history: public, never client-written', async () => {
+    await seedOrganizer();
+    await seed('ranking_history/p1/entries/w1', { rank: 4 });
+    await assertSucceeds(getDoc(doc(visitor(), 'ranking_history/p1/entries/w1')));
+    await assertFails(setDoc(doc(as('p1'), 'ranking_history/p1/entries/w2'), { rank: 1 }));
+    await assertFails(updateDoc(doc(as('p1'), 'ranking_history/p1/entries/w1'), { rank: 1 }));
+    await assertFails(setDoc(doc(as(SUPER), 'ranking_history/p1/entries/w3'), { rank: 1 }));
+    await assertFails(deleteDoc(doc(as(ORGANIZER), 'ranking_history/p1/entries/w1')));
+  });
+  test('site_stats: public, never client-written', async () => {
+    await seedOrganizer();
+    await seed('site_stats/court_counts', { counts: {} });
+    await assertSucceeds(getDoc(doc(visitor(), 'site_stats/court_counts')));
+    await assertFails(updateDoc(doc(as('p1'), 'site_stats/court_counts'), { counts: { x: 99 } }));
+    await assertFails(setDoc(doc(as(ORGANIZER), 'site_stats/city_sweep'), { covered_keys: [] }));
+    await assertFails(setDoc(doc(as(SUPER), 'site_stats/summary'), { members: 1 }));
+    await assertFails(setDoc(doc(visitor(), 'site_stats/pending_court_visits'), { visits: [] }));
+  });
+  test('admin_stats: organizers read, nobody writes', async () => {
+    await seedOrganizer();
+    await seed('admin_stats/latest', { members: 10 });
+    await assertSucceeds(getDoc(doc(as(ORGANIZER), 'admin_stats/latest')));
+    await assertSucceeds(getDoc(doc(as(SUPER), 'admin_stats/latest')));
+    await assertFails(getDoc(doc(as('p1'), 'admin_stats/latest')));
+    await assertFails(getDoc(doc(visitor(), 'admin_stats/latest')));
+    await assertFails(updateDoc(doc(as(ORGANIZER), 'admin_stats/latest'), { members: 99 }));
+    await assertFails(setDoc(doc(as(SUPER), 'admin_stats/other'), { members: 1 }));
+  });
 });
 
 describe('signed-out forms', () => {
