@@ -1,5 +1,5 @@
 /**
- * Runs a test file inside the Firestore emulator (project demo-ttl, which can never reach
+ * Runs a test file inside the Firestore, Auth and Storage emulators (project demo-ttl, which can never reach
  * production), then stops any demo-ttl emulator left running. On Windows `emulators:exec` can
  * leave the Java process alive, which blocks the next run with "port taken".
  *
@@ -30,7 +30,7 @@ const stopLeftovers = () => {
 
 stopLeftovers();
 const run = spawnSync(
-  `npx firebase emulators:exec --only firestore --project demo-ttl "node --test --test-concurrency=1 ${file}"`,
+  `npx firebase emulators:exec --only firestore,auth,storage --project demo-ttl "node --test --test-concurrency=1 ${file}"`,
   { stdio: 'inherit', shell: true },
 );
 stopLeftovers();

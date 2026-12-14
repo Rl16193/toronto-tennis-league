@@ -12,9 +12,9 @@
     "hosting:preview": "npm run build && npx firebase-tools hosting:channel:deploy preview",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit",
-    "test:rules": "node scripts/run-emulator-tests.mjs tests/rules/firestore.rules.test.mjs",
+    "test:rules": "node scripts/run-emulator-tests.mjs \"tests/rules/firestore.rules.test.mjs tests/rules/storage.rules.test.mjs\"",
     "emulators": "firebase emulators:start --project demo-ttl",
-    "test:functions": "node scripts/run-emulator-tests.mjs \"functions/test/scoring.test.js functions/test/participantSeat.test.js\""
+    "test:functions": "node scripts/run-emulator-tests.mjs \"functions/test/scoring.test.js functions/test/participantSeat.test.js functions/test/bookings.test.js functions/test/deleteAccount.test.js functions/test/connections.test.js functions/test/twilio.test.js functions/test/zoneMoves.test.js functions/test/moderation.test.js functions/test/claims.test.js\""
   },
   "dependencies": {
     "@fontsource/josefin-sans": "^5.3.0",

@@ -88,8 +88,9 @@ exports.moderateUploadedImage = onObjectFinalized(
       unsafe = UNSAFE.has(s.adult) || UNSAFE.has(s.violence) || UNSAFE.has(s.racy);
       logger.info('SafeSearch result', { filePath, adult: s.adult, violence: s.violence, racy: s.racy, unsafe });
     } catch (err) {
-      logger.error('SafeSearch failed', err);
-      return;
+      // An image that could not be checked is removed like an unsafe one (owner, 2026-12-13).
+      logger.error('SafeSearch failed; removing the image', err);
+      unsafe = true;
     }
 
     if (isReport || isSuggestion) {
