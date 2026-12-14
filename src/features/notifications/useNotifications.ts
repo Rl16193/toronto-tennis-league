@@ -12,7 +12,7 @@ export type NotificationSubCategory =
   | 'match_scheduled' | 'draw_published' | 'match_advanced' | 'match_bye'
   | 'group_assigned' | 'draw_cancelled'
   // doubles partners
-  | 'partner_registered' | 'partner_pool_joined'
+  | 'partner_registered' | 'partner_declined' | 'partner_pool_joined'
   // ladder / challenges / rallies
   | 'ladder_challenged' | 'ladder_reported' | 'ladder_declined'
   | 'ladder_cancelled' | 'ladder_challenges_reset' | 'ladder_cooldown_expired' | 'rally_confirmed'

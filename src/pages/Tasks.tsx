@@ -12,6 +12,7 @@ import {
   CATEGORIES, COMMUNITY_GROUP_TASKS, COUNTER_NOUN, DAILY_GROUP_TASKS, SETUP_POINTS, TASKS,
   INITIATION_OPEN_UNTIL, UNLOCKED_TASK_IDS, initiationDoneCount,
   type CategoryDef, type GroupTaskDef, type TaskId, setTaskDone, useGroupAwardStats, useSweep, useTasks,
+  useWhatsAppInvite,
 } from '../features/tasks/useTasks';
 import { CheckInModal } from '../features/tasks/CheckInModal';
 import { PhotoSubmitModal } from '../features/tasks/PhotoSubmitModal';
@@ -46,6 +47,7 @@ export const Tasks: React.FC = () => {
   }, [progressLoaded, progress, sectionDefaultSet]);
 
   const awardStats = useGroupAwardStats();
+  const whatsappUrl = useWhatsAppInvite();
   const citySweep = useSweep('city_sweep');
   const myZone = profile?.preferences?.preferred_zone || '';
   const zoneSweep = useSweep(myZone ? `zone_sweep_${courtKey(myZone)}` : null);
@@ -142,12 +144,12 @@ export const Tasks: React.FC = () => {
 
         <span className="min-w-0 flex-1">
           {/* The category keeps its own name: Tournament, Traveller, League Ladder, Streaks. */}
-          <span className="block text-xs font-bold uppercase tracking-widest text-fg/70 truncate">{c.title}</span>
+          <span className="block text-xs font-bold text-fg/70 truncate">{c.title}</span>
           {/* Always present, blank until a reward is earned, so every card has the same shape. Only
               this line is bold; the next reward never is. */}
           <span className="flex items-center gap-2 min-h-5">
             <span className="min-w-0 flex-1 text-sm font-bold text-fg truncate">{earnedLine}</span>
-            {earnedLine && last && <span className="shrink-0 text-sm font-black text-clay">+{last.points}</span>}
+            {earnedLine && last && <span className="shrink-0 text-sm font-black text-fg">+{last.points}</span>}
           </span>
           {/* Wraps rather than truncating: the reward name and its points are the point of the line. */}
           <span className="block text-xs text-fg/70">{nextLine}</span>
@@ -186,17 +188,17 @@ export const Tasks: React.FC = () => {
       id={id}
       title={title}
       {...sectionProps(id)}
-      right={<span className="px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide text-clay border border-clay/25">Bonus</span>}
+      right={<span className="px-1.5 py-0.5 rounded text-xs font-bold text-fg border border-clay/25">Bonus</span>}
     >
       {tasks.map((g) => (
         <div key={g.id} className="py-3">
           <div className="flex items-start justify-between gap-3">
             <span className="text-sm font-bold text-fg">{g.name}</span>
-            <span className="text-xs font-bold text-clay shrink-0">{g.points}</span>
+            <span className="text-xs font-bold text-fg shrink-0">{g.points}</span>
           </div>
           <p className="text-xs text-fg/70 mt-1 leading-relaxed">{g.trigger}</p>
           <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-bold">
-            <span className="text-clay">
+            <span className="text-fg">
               Last awarded: {awardStats[g.award]?.last?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) ?? 'Never'}
             </span>
             {/* Lime pill, ink label: lime text would be unreadable on the light theme. */}
@@ -223,18 +225,18 @@ export const Tasks: React.FC = () => {
       <motion.div {...fadeUp} className="rounded-2xl bg-fg/5 p-5 mb-6">
         <div className="grid grid-cols-3 gap-2 mb-4">
           <div className="text-center">
-            <p className="text-2xl font-black text-clay leading-none">
+            <p className="text-2xl font-black text-fg leading-none">
               {points}
             </p>
-            <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mt-1">RS Points</p>
+            <p className="text-xs font-bold text-fg/70 mt-1">RS Points</p>
           </div>
           <Link to="/leagues" className="block text-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay">
             <p className="text-2xl font-black text-fg leading-none">{tournamentPoints}</p>
-            <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mt-1">League Points</p>
+            <p className="text-xs font-bold text-fg/70 mt-1">League points</p>
           </Link>
           <Link to="/marketplace" className="block text-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay">
             <p className="text-2xl font-black text-fg leading-none">{claimableRewards}</p>
-            <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mt-1">Rewards</p>
+            <p className="text-xs font-bold text-fg/70 mt-1">Rewards</p>
           </Link>
         </div>
         <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -263,7 +265,7 @@ export const Tasks: React.FC = () => {
           title="Community Member Initiation"
           {...sectionProps('initiation')}
           right={initiationComplete ? (
-            <span className="px-2 py-0.5 rounded-2xl text-xs font-black bg-clay/15 text-clay border border-clay/25">
+            <span className="px-2 py-0.5 rounded-2xl text-xs font-black bg-clay/15 text-fg border border-clay/25">
               +{SETUP_POINTS} pts
             </span>
           ) : (
@@ -272,6 +274,7 @@ export const Tasks: React.FC = () => {
         >
           {TASKS.map((t) => {
             const done = !!rec[t.id];
+            const link = t.id === 'whatsappGroup' ? whatsappUrl : t.link;
             const trust = t.kind === 'trust' && !t.locked;
             return (
               <div key={t.id} className="flex items-center gap-3 py-2.5">
@@ -287,11 +290,11 @@ export const Tasks: React.FC = () => {
                   {t.title}
                 </span>
                 {t.locked ? (
-                  <span className="px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide text-fg/70 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded text-xs font-bold text-fg/70 shrink-0">
                     Soon
                   </span>
-                ) : t.link ? (
-                  <a href={t.link} target="_blank" rel="noopener noreferrer"
+                ) : link ? (
+                  <a href={link} target="_blank" rel="noopener noreferrer"
                     className="text-clay/70 hover:text-clay transition-colors shrink-0" aria-label={`Open link for ${t.title}`}>
                     <ExternalLink className="w-4 h-4" />
                   </a>
@@ -313,7 +316,7 @@ export const Tasks: React.FC = () => {
       <div className="pt-6 mt-2">
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-fg/70">
           <InstagramLink />
-          <WhatsAppLink />
+          {whatsappUrl && <WhatsAppLink href={whatsappUrl} />}
           <ContactLink />
         </div>
       </div>

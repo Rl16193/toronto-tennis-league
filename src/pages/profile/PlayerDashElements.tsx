@@ -89,7 +89,7 @@ export const PlayerDashSwitch: React.FC<{
   // a hint that wrapped on one card and not the other made the row change height as you toggled.
   <div className="h-full rounded-2xl bg-fg/5 px-5 py-3 flex items-center justify-between gap-3">
     <div className="min-w-0">
-      <p className="text-xs font-bold uppercase tracking-widest text-fg/70 flex items-center gap-2">
+      <p className="text-xs font-bold text-fg/70 flex items-center gap-2">
         {label}
         {count > 0 && (
           <span aria-label={`${count} waiting`}>
@@ -115,7 +115,7 @@ export const PlayerDashSwitch: React.FC<{
 
 // ── Shared pieces (ProviderDashElements.tsx uses these too) ───────────────────
 export const Kicker: React.FC<{ accent?: boolean; children: React.ReactNode }> = ({ accent, children }) => (
-  <h3 className={`text-xs font-bold uppercase tracking-widest ${accent ? 'text-clay' : 'text-fg/70'}`}>{children}</h3>
+  <h3 className={`text-xs font-bold ${accent ? 'text-fg' : 'text-fg/70'}`}>{children}</h3>
 );
 
 export const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -134,12 +134,12 @@ export const Group: React.FC<{ title: string; count: number; accent?: boolean; c
 );
 
 const InlineLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
-  <Link to={to} className={`rounded font-bold text-clay hover:underline ${focusRing}`}>{children}</Link>
+  <Link to={to} className={`rounded font-bold text-fg hover:underline ${focusRing}`}>{children}</Link>
 );
 
 export const PlayerLink: React.FC<{ uid: string; name: string }> = ({ uid, name }) =>
   uid && !isGuest(uid) ? (
-    <Link to={`/players/${uid}`} className={`rounded hover:text-clay transition-colors ${focusRing}`}>{name}</Link>
+    <Link to={`/players/${uid}`} className={`rounded hover:underline transition-colors ${focusRing}`}>{name}</Link>
   ) : (
     <>{name}</>
   );
@@ -322,7 +322,7 @@ const Identity: React.FC<{ data: PlayerDashData }> = ({ data }) => (
     {!!data.season.rankPosition && (
       <div className="shrink-0 text-right">
         <p className="text-2xl font-black leading-tight text-fg">#{data.season.rankPosition}</p>
-        <p className="mt-0.5 flex items-center justify-end gap-1 text-xs font-bold uppercase tracking-widest text-fg/70">
+        <p className="mt-0.5 flex items-center justify-end gap-1 text-xs font-bold text-fg/70">
           <RankMove t={data.season.rankTrend} move={data.season.rankMove} />Rank
         </p>
       </div>
@@ -334,11 +334,11 @@ const Scoreboard: React.FC<{ data: PlayerDashData }> = ({ data }) => {
   const s = data.season;
   const cell = 'w-24 xl:w-28 text-center';
   const value = 'text-3xl font-black leading-none tracking-tight';
-  const label = 'mt-1.5 text-xs font-bold uppercase tracking-widest text-fg/70';
+  const label = 'mt-1.5 text-xs font-bold text-fg/70';
   return (
     <section className="flex items-stretch rounded-2xl bg-tennis-deep px-7 py-6">
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <p className="text-xs font-black uppercase tracking-widest text-clay">Player Dash</p>
+        <p className="text-xs font-black text-fg">Player Dash</p>
         <p className="mt-1.5 truncate text-3xl font-black leading-none tracking-tight text-fg">{data.identity?.name}</p>
         {data.identity?.line && <p className="mt-2 text-xs font-semibold text-fg/70">{data.identity.line}</p>}
       </div>
@@ -358,7 +358,7 @@ const Scoreboard: React.FC<{ data: PlayerDashData }> = ({ data }) => {
           <p className={label}>P/G Won</p>
         </div>
         <div className={cell}>
-          <p className={`${value} text-clay`}>{s.rsPoints}</p>
+          <p className={`${value} text-fg`}>{s.rsPoints}</p>
           <p className={label}>RS Points</p>
         </div>
         <div className={cell}>
@@ -391,7 +391,7 @@ const NeedsYouList: React.FC<{ data: PlayerDashData }> = ({ data }) => (
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-baseline gap-1.5">
-              <SourceLetter source={r.category} />
+              <SourceLetter source={r.category === 'partner' ? 'tournament' : r.category} />
               <p className="min-w-0 truncate text-sm font-semibold text-fg"><PlayerLink uid={r.from.uid} name={r.from.name} /></p>
             </div>
             <p className="mt-0.5 truncate text-xs text-fg/70">{requestMeta(r)}</p>
@@ -520,7 +520,7 @@ const ToPlayList: React.FC<{ data: PlayerDashData }> = ({ data }) => {
                   <SourceLetter source={sourceOf(r.kind)} />
                   <p className="min-w-0 truncate text-sm font-semibold text-fg"><PlayerLink uid={r.opponent.uid} name={r.opponent.name} /></p>
                   {r.nextUp && (
-                    <span className="shrink-0 self-center rounded-full bg-clay px-2 py-0.5 text-xs font-black uppercase tracking-wide text-white">Next up</span>
+                    <span className="shrink-0 self-center rounded-full bg-clay px-2 py-0.5 text-xs font-black text-white">Next up</span>
                   )}
                 </div>
                 <p className="mt-0.5 truncate text-xs text-fg/70">{r.subtitle}</p>
@@ -566,7 +566,7 @@ const ToPlayCards: React.FC<{ data: PlayerDashData }> = ({ data }) => {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-fg">
                       <PlayerLink uid={r.opponent.uid} name={r.opponent.name} />
-                      {r.nextUp && <span className="text-xs font-black uppercase tracking-wide text-clay"> · Next up</span>}
+                      {r.nextUp && <span className="text-xs font-black text-fg"> · Next up</span>}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-fg/70">{r.subtitle}</p>
                   </div>
@@ -608,7 +608,7 @@ const SeasonCard: React.FC<{ data: PlayerDashData }> = ({ data }) => {
       <div className="mb-3"><Kicker>Season</Kicker></div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <Tile label="Streak">{s.streak ?? '—'}</Tile>
-        <Tile label="RS Points" to="/marketplace"><Sparkles className="w-3.5 h-3.5 text-clay" /><span className="text-clay">{s.rsPoints}</span></Tile>
+        <Tile label="RS Points" to="/marketplace"><Sparkles className="w-3.5 h-3.5 text-clay" /><span className="text-fg">{s.rsPoints}</span></Tile>
         <Tile label="P/G Won">{s.pgWon === null ? '—' : `${s.pgWon}%`}</Tile>
         <Tile label="Matches">{s.matches}</Tile>
         <Tile label="Rank Move">
@@ -668,7 +668,7 @@ const TaskTiles: React.FC<{ groups: TaskGroupRow[] }> = ({ groups }) => (
     <div className="mb-3.5 flex items-center justify-between gap-2">
       <Kicker>Task groups in progress</Kicker>
       {groups.length > 0 && (
-        <Link to="/tasks" className={`shrink-0 rounded text-xs font-bold text-clay hover:underline ${focusRing}`}>
+        <Link to="/tasks" className={`shrink-0 rounded text-xs font-bold text-fg hover:underline ${focusRing}`}>
           {Math.min(groups.length, TASK_GROUPS_SHOWN)} of {groups.length}
         </Link>
       )}
@@ -686,7 +686,7 @@ const TaskTiles: React.FC<{ groups: TaskGroupRow[] }> = ({ groups }) => (
             <span className="text-xs text-fg/70">
               {g.earned} of {g.tiers} done · next <span className="font-semibold text-fg">{g.nextTitle}</span>
             </span>
-            <span className="rounded-full bg-clay/15 px-2 py-0.5 text-xs font-bold text-clay">+{g.nextPoints} pts</span>
+            <span className="rounded-full bg-clay/15 px-2 py-0.5 text-xs font-bold text-fg">+{g.nextPoints} pts</span>
           </Link>
         ))}
       </div>
@@ -699,7 +699,7 @@ const TaskRows: React.FC<{ groups: TaskGroupRow[] }> = ({ groups }) => (
     <div className="mb-3.5 flex items-center justify-between gap-2">
       <Kicker>Task groups</Kicker>
       {groups.length > 0 && (
-        <Link to="/tasks" className={`shrink-0 rounded text-xs font-bold text-clay hover:underline ${focusRing}`}>
+        <Link to="/tasks" className={`shrink-0 rounded text-xs font-bold text-fg hover:underline ${focusRing}`}>
           {groups.length} in progress
         </Link>
       )}
@@ -713,7 +713,7 @@ const TaskRows: React.FC<{ groups: TaskGroupRow[] }> = ({ groups }) => (
               <span className="block truncate text-sm font-bold text-fg">{g.title}</span>
               <span className="mt-0.5 block text-xs text-fg/70">{g.earned} of {g.tiers} tiers · {g.remainingLine}</span>
               <span className="mt-1 block text-xs font-semibold text-fg">
-                Next: {g.nextTitle} <span className="font-black text-clay">+{g.nextPoints}</span>
+                Next: {g.nextTitle} <span className="font-black text-fg">+{g.nextPoints}</span>
               </span>
             </span>
           </Link>
@@ -791,7 +791,7 @@ const HeadToHeadList: React.FC<{ rows: HeadToHeadRow[]; onEdit: (m: PastMatchRow
       })}
       {st.moreLabel && (
         <div className="border-t border-fg/10 px-4 py-2 text-center">
-          <button type="button" onClick={st.flip} className={`rounded text-xs font-bold text-clay hover:underline ${focusRing}`}>{st.moreLabel}</button>
+          <button type="button" onClick={st.flip} className={`rounded text-xs font-bold text-fg hover:underline ${focusRing}`}>{st.moreLabel}</button>
         </div>
       )}
     </section>
@@ -805,7 +805,7 @@ const HeadToHeadTable: React.FC<{ rows: HeadToHeadRow[]; onEdit: (m: PastMatchRo
       <div className="mb-3.5"><Kicker>Head to head</Kicker></div>
       {rows.length === 0 ? <Empty>No matches played yet.</Empty> : (
         <>
-          <div className="flex items-center gap-2 pb-2 text-xs font-bold uppercase tracking-widest text-fg/70">
+          <div className="flex items-center gap-2 pb-2 text-xs font-bold text-fg/70">
             <span className="flex-1">Opponent</span>
             <span className="w-10 text-center">W–L</span>
             <span className="w-24 text-right">Last</span>
@@ -829,7 +829,7 @@ const HeadToHeadTable: React.FC<{ rows: HeadToHeadRow[]; onEdit: (m: PastMatchRo
             })}
           </div>
           {st.moreLabel && (
-            <button type="button" onClick={st.flip} className={`mt-2 w-full rounded text-center text-xs font-bold text-clay hover:underline ${focusRing}`}>
+            <button type="button" onClick={st.flip} className={`mt-2 w-full rounded text-center text-xs font-bold text-fg hover:underline ${focusRing}`}>
               {st.moreLabel}
             </button>
           )}
@@ -843,7 +843,7 @@ const HeadToHeadTable: React.FC<{ rows: HeadToHeadRow[]; onEdit: (m: PastMatchRo
 const noEvents = <Empty>No events yet. Find one on <InlineLink to="/events">Events</InlineLink>.</Empty>;
 
 const LivePill: React.FC<{ solid?: boolean }> = ({ solid }) => (
-  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-black uppercase tracking-wide ${solid ? 'bg-clay text-white' : 'bg-clay/15 text-clay'}`}>Live</span>
+  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-black ${solid ? 'bg-clay text-white' : 'bg-clay/15 text-fg'}`}>Live</span>
 );
 
 type OnWithdraw = (eventId: string, reason: RemovalReason) => Promise<number>;
@@ -960,7 +960,7 @@ type Editor = null | 'courts' | 'zone' | 'availability' | 'skill' | 'league';
 const PrefRow: React.FC<{ label: string; value: string; onEdit: () => void }> = ({ label, value, onEdit }) => (
   <div className="flex items-start gap-3 py-2.5">
     <div className="min-w-0 flex-1">
-      <p className="text-xs font-bold uppercase tracking-widest text-fg/70">{label}</p>
+      <p className="text-xs font-bold text-fg/70">{label}</p>
       <p className="mt-0.5 break-words text-sm text-fg">{value}</p>
     </div>
     <button
@@ -997,7 +997,7 @@ const PreferencesCard: React.FC<{ profile: UserProfile; actions: ProfileActions;
           type="button"
           onClick={() => setEditing((v) => !v)}
           aria-expanded={editing}
-          className={`inline-flex shrink-0 items-center gap-1 rounded text-xs font-bold text-clay hover:underline ${focusRing}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded text-xs font-bold text-fg hover:underline ${focusRing}`}
         >
           {editing ? 'Done' : <><Pencil className="w-3.5 h-3.5" />Edit</>}
         </button>

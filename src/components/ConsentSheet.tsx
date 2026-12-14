@@ -38,8 +38,8 @@ export const ConsentSheet: React.FC = () => {
         </p>
         <p className="text-sm text-fg">By agreeing you also confirm you are 17 or older.</p>
         <p className="text-sm text-fg">
-          Read the <Link to="/privacy" className="text-clay hover:underline">Privacy Policy</Link> and{' '}
-          <Link to="/terms" className="text-clay hover:underline">Terms of Service</Link>.
+          Read the <Link to="/privacy" className="text-fg hover:underline">Privacy Policy</Link> and{' '}
+          <Link to="/terms" className="text-fg hover:underline">Terms of Service</Link>.
         </p>
         <Button onClick={agree} isLoading={saving} className="w-full">I agree</Button>
       </div>

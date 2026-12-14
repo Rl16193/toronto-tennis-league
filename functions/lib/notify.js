@@ -19,7 +19,7 @@ const resendApiKey = defineSecret('RESEND_API_KEY');
 
 // The area a notification belongs to, from the specific alert (`type` at the call sites).
 const categoryOf = (type) => /^ladder_|^challenge_/.test(type) ? 'challenge' : /^rally_/.test(type) ? 'rally'
-  : ['match_advanced', 'draw_published', 'group_assigned', 'reminder_pending_matches', 'match_bye', 'match_scheduled', 'partner_registered'].includes(type) ? 'match'
+  : ['match_advanced', 'draw_published', 'group_assigned', 'reminder_pending_matches', 'match_bye', 'match_scheduled', 'partner_registered', 'partner_declined'].includes(type) ? 'match'
     : /^partner_pool/.test(type) ? 'partner' : /^task_|^claim_|^initiation_/.test(type) ? 'task' : type === 'group_award_received' ? 'award'
       : /^booking_/.test(type) ? 'booking' : /^reward_/.test(type) ? 'reward' : /^organizer_/.test(type) ? 'organizer' : 'account';
 

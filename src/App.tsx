@@ -1,10 +1,9 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { logEvent } from 'firebase/analytics';
 import { MotionConfig } from 'motion/react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { analyticsPromise } from './lib/firebase';
+import { trackPageView } from './lib/analytics';
 import { Layout } from './components/Layout';
 import { ConsentSheet } from './components/ConsentSheet';
 import { lazyWithRetry } from './lib/lazyWithRetry';
@@ -41,15 +40,7 @@ const ScrollToTop: React.FC = () => {
     history.scrollRestoration = 'manual';
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
-    analyticsPromise.then((analytics) => {
-      if (analytics) {
-        logEvent(analytics, 'page_view', {
-          page_path: location.pathname,
-          page_search: location.search,
-          page_location: window.location.href,
-        });
-      }
-    });
+    trackPageView(location.pathname, location.search);
 
     return () => {
       history.scrollRestoration = previousScrollRestoration;

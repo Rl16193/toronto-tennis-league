@@ -16,6 +16,8 @@ export interface Provider {
   name: string;
   area: string;
   certified?: boolean;
+  /** providers/{uid}.jobs_completed: every completed booking. */
+  jobsCompleted: number;
   offers: Reward[];
 }
 
@@ -24,6 +26,7 @@ const asReward = (d: { id: string; data: () => unknown }) => ({ id: d.id, ...(d.
 /** The offer catalog, active offers only, grouped by category then provider. */
 export function useServicesCatalog() {
   const [rewards, setRewards] = useState<Reward[]>([]);
+  const [jobs, setJobs] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -39,6 +42,10 @@ export function useServicesCatalog() {
       })
       .catch(() => { /* catalog unreadable — the page shows its empty state */ })
       .finally(() => setLoading(false));
+    // Public, one doc per provider: the completed-jobs pill and the sort below.
+    getDocs(collection(db, 'providers'))
+      .then((snap) => setJobs(Object.fromEntries(snap.docs.map((d) => [d.id, Number(d.get('jobs_completed')) || 0]))))
+      .catch(() => { /* no counts: no pills, catalog order */ });
   }, [reloadKey]);
 
   // category → providers → offers. One Contact button per provider, so contacts aren't repeated
@@ -55,18 +62,19 @@ export function useServicesCatalog() {
         name: r.provider_name,
         area: r.area,
         certified: r.certified,
+        jobsCompleted: jobs[r.provider_id] ?? 0,
         offers: [r],
       });
       cats.set(category, list);
     });
-    // Pinned providers first, in PINNED_PROVIDERS order; everyone else keeps catalog order.
+    // Most jobs completed first; on a tie, pinned providers in PINNED_PROVIDERS order, then catalog order.
     // Array.sort is stable, so equal ranks don't reshuffle. A distance search in ServicesElements
     // re-sorts on top of this and drops the pins entirely.
     const rank = (p: Provider) => {
       const at = PINNED_PROVIDERS.findIndex((pin) => p.offers.some((o) => o.id.startsWith(`${pin}-`)));
       return at === -1 ? PINNED_PROVIDERS.length : at;
     };
-    cats.forEach((list) => list.sort((a, b) => rank(a) - rank(b)));
+    cats.forEach((list) => list.sort((a, b) => b.jobsCompleted - a.jobsCompleted || rank(a) - rank(b)));
     // Which offer a provider leads with (the one shown before "Show other options"): a stringer's
     // most booked, cheapest on a tie; a coach's free class. Others keep catalog order.
     const isFree = (r: Reward) => r.total_price === 0 && r.discount === 0 && r.points_cost === 0;
@@ -76,7 +84,7 @@ export function useServicesCatalog() {
         : 0
     ))));
     return cats;
-  }, [rewards]);
+  }, [rewards, jobs]);
 
   return { rewards, byCategory, loading, reload: () => setReloadKey((k) => k + 1) };
 }

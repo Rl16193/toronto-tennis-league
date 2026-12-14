@@ -56,7 +56,7 @@ const KnockoutSizeBar: React.FC<{
   onSelect: (size: number) => void;
 }> = ({ currentSize, generating, onSelect }) => (
   <div className="mb-5 flex flex-wrap items-center gap-3">
-    <span className="text-sm font-bold text-fg uppercase tracking-widest">Knockout round size</span>
+    <span className="text-sm font-bold text-fg">Knockout round size</span>
     {[4, 8, 16].map((size) => (
       <button
         key={size}
@@ -109,7 +109,7 @@ const AddGroupForm: React.FC<{
 
   return (
     <div className="mt-4 rounded-2xl bg-fg/5 p-4 space-y-3">
-      <p className="text-xs font-bold uppercase tracking-widest text-fg/70">New Group</p>
+      <p className="text-xs font-bold text-fg/70">New group</p>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -218,7 +218,7 @@ export const RoundRobinView: React.FC<Props> = ({
     <div className="space-y-8">
       {/* Group stage */}
       <div>
-        <p className="text-xs uppercase tracking-widest text-fg/70 font-bold mb-4">Group Stage</p>
+        <p className="text-xs text-fg/70 font-bold mb-4">Group stage</p>
         <div className="grid gap-4">
           {groups.map((players, gi) => (
             <RRGroupCard

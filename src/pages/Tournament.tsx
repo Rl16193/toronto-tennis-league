@@ -383,7 +383,7 @@ export const Tournament: React.FC<{
               Tournament
             </span>
             <span className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-tennis-dark via-tennis-dark/75 to-transparent">
-              <span className="block text-sm font-bold text-clay truncate">{e.title}</span>
+              <span className="block text-sm font-bold text-fg truncate">{e.title}</span>
               <span className="block text-xs font-semibold text-fg/70">
                 {n} Match{n === 1 ? '' : 'es'}{managing ? ' Left' : ''}
               </span>
@@ -443,7 +443,7 @@ export const Tournament: React.FC<{
   const drawSizeControl = !isRR && effEditMode && currentDraw ? (
     <div className="rounded-2xl bg-fg/5 px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-fg/70 uppercase tracking-widest">Draw size</span>
+        <span className="text-xs font-bold text-fg/70">Draw size</span>
         {[8, 16, 32].map((size) => (
           <motion.button
             key={size}

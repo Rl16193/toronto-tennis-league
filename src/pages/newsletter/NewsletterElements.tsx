@@ -9,7 +9,7 @@ import type { Article, Figure, ImageItem, Issue, Item, PuzzleItem, TableItem } f
 export const SERIF = "font-['Times_New_Roman',Times,serif]";
 export const SANS = "font-['Josefin_Sans',sans-serif]";
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay';
-const KICKER = 'text-xs uppercase tracking-[0.08em] text-fg/70';
+const KICKER = 'text-xs text-fg/70';
 const CARD = `block rounded-2xl bg-fg/5 p-4 text-fg ${FOCUS}`;
 const BTN = `inline-flex items-center justify-center gap-2 h-11 px-5 rounded-2xl text-sm font-bold transition-[background-color,scale] duration-150 active:scale-[0.97] [&_svg]:size-4 ${FOCUS}`;
 /** A card that is a link: hover and press, which a plain CARD (a div) must not have. */
@@ -71,7 +71,7 @@ export const Masthead: React.FC<{ issue: Issue }> = ({ issue }) => (
 /** Compact masthead on an item page. */
 export const MastBar: React.FC<{ issue: Issue }> = ({ issue }) => (
   <nav className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b-[3px] border-double border-fg">
-    <Link to={`/newsletter/${issue.number}`} className={`min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg hover:text-clay transition-colors ${FOCUS}`}><ArrowLeft className="size-4" aria-hidden="true" />Back to front page</Link>
+    <Link to={`/newsletter/${issue.number}`} className={`min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg hover:underline transition-colors ${FOCUS}`}><ArrowLeft className="size-4" aria-hidden="true" />Back to front page</Link>
     <span className={`${SERIF} font-bold text-[32px] leading-none tracking-tight`}>Served Up</span>
     <span className={KICKER}>No. {issueNo(issue.number)} · {issue.date}</span>
   </nav>
@@ -394,7 +394,7 @@ export const TableView: React.FC<{ t: TableItem }> = ({ t }) => (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] border-collapse text-left">
           <thead>
-            <tr className="text-xs uppercase tracking-[0.06em] text-fg/70">
+            <tr className="text-xs text-fg/70">
               {t.columns.map((c) => <th key={c} className="py-3.5 pr-3 font-medium border-b border-fg">{c}</th>)}
             </tr>
           </thead>

@@ -68,10 +68,15 @@ export function useUnplacedParticipants({ events, enabled, refreshKey }: {
 
         const candidates: EventParticipant[] = [];
         const seen = new Set<string>();
+        // A captain whose named partner hasn't accepted yet isn't placeable (useTournament's rule).
+        const invited = new Set<string>();
+        pSnaps.forEach((s) => s.forEach((d) => {
+          if (d.data().status === 'invited') invited.add(`${d.data().event_id}|${d.data().partner_uid}`);
+        }));
         pSnaps.forEach((s) => s.forEach((d) => {
           const p = { id: d.id, ...d.data() } as EventParticipant;
           const key = `${p.event_id}|${p.uid}`;
-          if (!p.uid || isGuest(p.uid) || p.status !== 'active' || !/_tournament$/.test(p.category) || seen.has(key)) return;
+          if (!p.uid || isGuest(p.uid) || p.status !== 'active' || !/_tournament$/.test(p.category) || seen.has(key) || invited.has(key)) return;
           seen.add(key);
           candidates.push(p);
         }));

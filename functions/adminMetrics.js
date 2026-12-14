@@ -11,11 +11,6 @@
 // Activity metrics are a ROLLING 7 DAYS, not "since the last run" — every run is comparable to the
 // one before it whatever the gap. Consecutive runs therefore overlap and must never be summed.
 //
-// The metric definitions mirror analysis/build-engagement-xlsx.py. Both read the same
-// v3 collections (`matches` split by `category`, results in `submissions`, `courts` by `category`);
-// if you change a definition in one, change it in the other or the scheduled numbers and the
-// engagement report will disagree.
-//
 // Requires deploy: `firebase deploy --only functions:aggregateAdminMetrics`
 
 const { onSchedule } = require('firebase-functions/v2/scheduler');

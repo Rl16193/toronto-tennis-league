@@ -44,8 +44,8 @@ export const CompleteProfileModal: React.FC<{ onClose: () => void; onDone: () =>
 
         <div className="space-y-3">
           <div className="flex justify-between items-end">
-            <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Skill Level</p>
-            <span className="text-2xl font-black text-clay">{skillLevel}</span>
+            <p className="text-xs font-bold text-fg/70">Skill level</p>
+            <span className="text-2xl font-black text-fg">{skillLevel}</span>
           </div>
           <input
             type="range"
@@ -60,7 +60,7 @@ export const CompleteProfileModal: React.FC<{ onClose: () => void; onDone: () =>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">League</p>
+          <p className="text-xs font-bold text-fg/70">League</p>
           <div className="flex gap-2">
             {(["Men's", "Women's"] as const).map((l) => (
               <button
@@ -111,7 +111,7 @@ export const CompleteProfileModal: React.FC<{ onClose: () => void; onDone: () =>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Preferred Courts</p>
+          <p className="text-xs font-bold text-fg/70">Preferred courts</p>
           {profile && (
             <CourtsEditor
               preferences={profile.preferences}

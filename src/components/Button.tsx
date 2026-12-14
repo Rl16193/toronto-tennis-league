@@ -9,7 +9,7 @@ export const focusRing =
 const variants = {
   clay: 'bg-clay hover:bg-clay-dark text-white shadow-lg shadow-clay/20',
   secondary: 'bg-fg/5 hover:bg-fg/10 text-fg',
-  outline: 'border-2 border-clay text-clay hover:bg-clay hover:text-white',
+  outline: 'border-2 border-clay text-fg hover:bg-clay hover:text-white',
   ghost: 'hover:bg-fg/10 text-fg',
   white: 'bg-white hover:bg-white/90 text-ink shadow-lg shadow-black/10',
   // Support CTAs only (Contribute / Subscribe / Volunteer). `text-ink` is deliberate and fixed:

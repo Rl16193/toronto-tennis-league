@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Timestamp, collection, doc, getDocs, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { db, functions } from '../../lib/firebase';
 import { toMillis } from '../../utils/eventDates';
 import { isGuest } from '../../utils/guest';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +9,7 @@ import type { UserProfile, UserStats } from '../../types';
 import {
   CATEGORIES, Counters, INITIATION, TaskProgress, countersOf, taskState,
 } from './taskCatalog';
-import { INSTAGRAM_URL, WHATSAPP_URL } from '../../components/FooterElements';
+import { INSTAGRAM_URL } from '../../components/FooterElements';
 
 export * from './taskCatalog';
 
@@ -49,7 +50,7 @@ export const TASKS: TaskDef[] = [
   { id: 'queuePhoto', title: 'Submit a racquet queue report', label: 'Queue Report', kind: 'auto', to: '/tasks?photo=queue' },
   { id: 'playMatch', title: 'Play 1 match', label: 'Match', kind: 'auto', to: '/tournament' },
   { id: 'courtSuggestion', title: 'Submit a court improvement', label: 'Suggestion', kind: 'auto', to: '/tasks?photo=condition' },
-  { id: 'whatsappGroup', title: 'Join the WhatsApp group', label: 'WhatsApp', kind: 'trust', link: WHATSAPP_URL },
+  { id: 'whatsappGroup', title: 'Join the WhatsApp group', label: 'WhatsApp', kind: 'trust' },
   { id: 'profilePhoto', title: 'Add a profile photo', label: 'Photo', kind: 'auto', to: '/profile' },
   { id: 'joinEvent', title: 'Join your first event', label: 'Event', kind: 'auto', to: '/events' },
 ];
@@ -98,6 +99,22 @@ export const profileMissingFields = (p: UserProfile | null): string[] => {
  */
 export const setTaskDone = (uid: string, id: string, done: boolean) =>
   updateDoc(doc(db, 'stats', uid), { [id]: done, updated_at: Timestamp.now() });
+
+/** The WhatsApp community invite, fetched for a signed-in member; '' when signed out or not loaded. */
+export function useWhatsAppInvite(): string {
+  const { user } = useAuth();
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    setUrl('');
+    if (!user) return;
+    let live = true;
+    httpsCallable<unknown, { url: string }>(functions, 'whatsappInvite')()
+      .then((res) => { if (live) setUrl(res.data.url); })
+      .catch(() => { /* the link just doesn't show */ });
+    return () => { live = false; };
+  }, [user?.uid]);
+  return url;
+}
 
 /**
  * Sweep progress: courts covered this cycle out of the courts it needs, from a site_stats sweep doc

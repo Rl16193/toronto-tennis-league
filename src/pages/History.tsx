@@ -36,7 +36,7 @@ export const History: React.FC = () => {
           nav already shows which tab you're on. */}
       <h1 className="sr-only">History</h1>
 
-      <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mb-3">My Matches</p>
+      <p className="text-xs font-bold text-fg/70 mb-3">My matches</p>
 
       {loading ? (
         <div className="space-y-2">
@@ -71,7 +71,7 @@ export const History: React.FC = () => {
         </div>
       )}
 
-      <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mb-3 mt-8">Past Tournaments</p>
+      <p className="text-xs font-bold text-fg/70 mb-3 mt-8">Past tournaments</p>
 
       {eventsLoading ? (
         <div className="space-y-2">

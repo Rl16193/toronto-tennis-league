@@ -70,7 +70,7 @@ export const CheckInModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <div className="space-y-5">
             {/* Activity type */}
             <div className="space-y-2">
-              <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">What are you here for?</p>
+              <p className="text-xs font-bold text-fg/70">What are you here for?</p>
               <div className="grid grid-cols-2 gap-2">
                 {VISIT_TYPES.map((t) => (
                   <button
@@ -89,7 +89,7 @@ export const CheckInModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
 
             {/* Top check-ins */}
             <div className="space-y-2">
-              <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Top check-ins</p>
+              <p className="text-xs font-bold text-fg/70">Top check-ins</p>
               {topCheckIns.length === 0 ? (
                 <p className="text-fg/70 text-sm">No check-ins yet. Be the first.</p>
               ) : (

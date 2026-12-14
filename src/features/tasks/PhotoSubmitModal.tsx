@@ -202,7 +202,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
             </div>
 
             <div className="space-y-1.5 relative">
-              <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Select Court <span className="text-clay">*</span></p>
+              <p className="text-xs font-bold text-fg/70">Select Court <span className="text-fg/70">*</span></p>
               <input
                 type="text"
                 placeholder="Search courts…"
@@ -230,7 +230,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Photos</p>
+                <p className="text-xs font-bold text-fg/70">Photos</p>
                 <span className="text-xs text-fg/70">Up to {MAX_PHOTOS}</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -269,7 +269,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
 
             {type === 'waiting_board' && (
               <div className="space-y-1.5">
-                <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">How many waiting boards? <span className="text-clay">*</span></p>
+                <p className="text-xs font-bold text-fg/70">How many waiting boards? <span className="text-fg/70">*</span></p>
                 <input
                   type="number"
                   min={0}
@@ -287,7 +287,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
                 {/* Count and time side by side to keep the card compact. */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Racquets <span className="text-clay">*</span></p>
+                    <p className="text-xs font-bold text-fg/70">Racquets <span className="text-fg/70">*</span></p>
                     <input
                       type="number"
                       min={0}
@@ -301,7 +301,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
                   </div>
 
                   <div className="space-y-1.5">
-                    <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Time (24h) <span className="text-clay">*</span></p>
+                    <p className="text-xs font-bold text-fg/70">Time (24h) <span className="text-fg/70">*</span></p>
                     {/* Plain text, not type="time": a native time picker follows the phone's locale and
                         shows AM/PM on most Canadian and US devices. Digits only; the colon is added. */}
                     <input
@@ -322,7 +322,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
 
                 {waitTable && (
                   <div className="rounded-2xl bg-fg/5 p-3 space-y-2">
-                    <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Approximate Wait Time</p>
+                    <p className="text-xs font-bold text-fg/70">Approximate wait time</p>
                     <p className="text-xs text-fg/70">Courts per waiting board: {waitTable.courtsPerBoard}</p>
                     <div className="space-y-1">
                       {waitTable.bands.map((b) => (
@@ -338,7 +338,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-fg/70 uppercase tracking-widest">Note {type === 'condition' && <span className="text-clay">*</span>}</label>
+              <label className="block text-xs font-bold text-fg/70">Note {type === 'condition' && <span className="text-fg/70">*</span>}</label>
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -351,7 +351,7 @@ export const PhotoSubmitModal: React.FC<{ onClose: () => void; initialType?: Rep
             {/* Logged-out reporters can opt into updates — totally optional, stays anonymous otherwise. */}
             {!user && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-fg/70 uppercase tracking-widest">Get updates</label>
+                <label className="block text-xs font-bold text-fg/70">Get updates</label>
                 <Input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
             )}

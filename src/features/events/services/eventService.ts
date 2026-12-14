@@ -253,3 +253,10 @@ export const withdrawFromEvent = async (eventId: string, uid: string, reason: Re
   await batch.commit();
   return walkovers.length;
 };
+
+/**
+ * A member named as a doubles partner answers the invite on their own row (status 'invited'):
+ * Accept makes it active, Decline withdraws it and the server takes them off the captain's row.
+ */
+export const answerPartnerInvite = (registrationId: string, uid: string, accept: boolean) =>
+  updateDoc(doc(db, 'event_participants', registrationId), accept ? { status: 'active' } : withdrawal(uid, 'Other'));

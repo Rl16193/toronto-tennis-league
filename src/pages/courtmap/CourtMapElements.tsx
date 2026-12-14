@@ -35,7 +35,7 @@ const SEL_BG = 'var(--color-tennis-deep)';
 // picks one option; MultiFilterSelect ticks several and closes with Done.
 const FilterTrigger: React.FC<{ label: string; text: string; onOpen: () => void; disabled?: boolean }> = ({ label, text, onOpen, disabled }) => (
   <div className={`flex flex-col gap-0.5 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
-    <span className="text-fg/70 text-xs uppercase tracking-wide">{label}</span>
+    <span className="text-fg/70 text-xs">{label}</span>
     <button
       type="button"
       onClick={onOpen}
@@ -346,10 +346,10 @@ export const CourtResultsList: React.FC<CourtResultsProps> = React.memo(({ court
                 <div className="flex flex-wrap gap-1">
                   <Badge tone="neutral">{c.courtType.toUpperCase()}</Badge>
                   {c.numCourts > 0 && <Badge tone="neutral">{c.numCourts} CT</Badge>}
-                  {c.lights && <Badge tone="warn">LIGHTS</Badge>}
-                  {hasPublicHours(c) && <Badge tone="neutral">PUBLIC HOURS</Badge>}
-                  {c.winterPlay && <Badge tone="neutral">WINTER</Badge>}
-                  {c.bookingUrl && <Badge tone="clay">BOOKABLE</Badge>}
+                  {c.lights && <Badge tone="warn">Lights</Badge>}
+                  {hasPublicHours(c) && <Badge tone="neutral">Public hours</Badge>}
+                  {c.winterPlay && <Badge tone="neutral">Winter</Badge>}
+                  {c.bookingUrl && <Badge tone="clay">Bookable</Badge>}
                   {showReports
                     ? c.reportCount > 0 && <Badge tone="win">{c.reportCount} report{c.reportCount !== 1 ? 's' : ''}</Badge>
                     : c.count > 0 && <Badge tone="win">{c.count} player{c.count !== 1 ? 's' : ''}</Badge>}
@@ -376,7 +376,7 @@ export const CourtResultsList: React.FC<CourtResultsProps> = React.memo(({ court
                         type="button"
                         onClick={() => setOpenReports((cur) => (cur === c.dropdown ? null : c.dropdown))}
                         aria-expanded={openReports === c.dropdown}
-                        className="min-h-9 px-1 text-xs font-bold text-clay"
+                        className="min-h-9 px-1 text-xs font-bold text-fg"
                       >
                         {openReports === c.dropdown ? 'Less' : `More (${c.reports.length - 1})`}
                       </button>
@@ -386,7 +386,7 @@ export const CourtResultsList: React.FC<CourtResultsProps> = React.memo(({ court
               </div>
               {/* Distance, then the same actions the map bubble offers, stacked beneath it. */}
               <div className="shrink-0 flex flex-col items-end gap-1">
-                {userCoords && <span className="text-clay font-medium text-xs">{formatDist(c.distKm)}</span>}
+                {userCoords && <span className="text-fg font-medium text-xs">{formatDist(c.distKm)}</span>}
                 {c.bookingUrl && (
                   <a
                     href={c.bookingUrl} target="_blank" rel="noreferrer"
@@ -480,7 +480,7 @@ export const ProgramResultsList: React.FC<ProgramResultsProps> = React.memo(({
                 <div className="flex items-start justify-between gap-2 mb-0.5">
                   <p className="font-semibold text-fg text-sm leading-snug min-w-0">{p.title || p.locationName}</p>
                   {p.distKm !== null && userCoords && (
-                    <span className="text-clay font-medium text-xs shrink-0">{formatDist(p.distKm)}</span>
+                    <span className="text-fg font-medium text-xs shrink-0">{formatDist(p.distKm)}</span>
                   )}
                 </div>
                 {!!p.title && <p className="text-fg/70 text-xs">{p.locationName}</p>}
@@ -490,9 +490,9 @@ export const ProgramResultsList: React.FC<ProgramResultsProps> = React.memo(({
                   {/* Days and age are pills here rather than filter controls — the panel versions
                       were removed; you read them off the row instead. */}
                   <div className="flex flex-wrap items-center gap-1 min-w-0">
-                    {status === 'ongoing'  && <Badge tone="win">ONGOING</Badge>}
-                    {status === 'upcoming' && <Badge tone="warn">UPCOMING</Badge>}
-                    {status === 'past'     && <Badge tone="muted">PAST</Badge>}
+                    {status === 'ongoing'  && <Badge tone="win">Ongoing</Badge>}
+                    {status === 'upcoming' && <Badge tone="warn">Upcoming</Badge>}
+                    {status === 'past'     && <Badge tone="muted">Past</Badge>}
                     {!!p.days && <Badge tone="neutral">{p.days.toUpperCase()}</Badge>}
                     {!!p.ageRange && <Badge tone="neutral">{p.ageRange.toUpperCase()}</Badge>}
                   </div>

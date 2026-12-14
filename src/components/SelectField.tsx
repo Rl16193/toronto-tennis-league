@@ -72,7 +72,7 @@ export const SelectField: React.FC<{
       {label && (
         <label className={fieldLabelCls}>
           {label}
-          {required && <span className="text-clay ml-0.5">*</span>}
+          {required && <span className="text-fg/70 ml-0.5">*</span>}
         </label>
       )}
 

@@ -4,6 +4,8 @@ import { AnimatePresence } from 'motion/react';
 import MapGL, { Marker, Popup, NavigationControl, GeolocateControl, Source, Layer } from 'react-map-gl/maplibre';
 import type { GeolocateResultEvent, MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Search, Loader2, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
 import { ZONE_NAMES, ZONE_COLORS, getZone, haversineKm, zoneOverlayGeoJSON } from '../utils/zones';
 import { GTA_ZONE_NAMES } from '../utils/gtaZones';
@@ -30,6 +32,9 @@ import { Sheet } from '../components/Sheet';
 import { SelectField } from '../components/SelectField';
 import { Button, buttonCls } from '../components/Button';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
+
+// maplibre v6 builds its worker URL at runtime, which Vite can't see; hand it the emitted asset.
+setWorkerUrl(maplibreWorkerUrl);
 
 // Lazy: this modal pulls in `exifr` for photo EXIF stripping (~87 KB), and it only ever renders
 // behind the "Suggest an improvement" action.
@@ -704,7 +709,7 @@ export const CourtMap: React.FC = () => {
             triggerClassName={`h-11 py-0 px-3.5 gap-1.5 backdrop-blur shadow-xl text-xs font-bold ${
               showAllCourts
                 ? 'bg-tennis-dark/95 border-fg/10 text-fg hover:border-clay/50'
-                : 'bg-clay/15 border-clay/40 text-clay'
+                : 'bg-clay/15 border-clay/40 text-fg'
             }`}
           />
           <button

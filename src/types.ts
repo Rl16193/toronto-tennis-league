@@ -114,6 +114,8 @@ export interface ProviderDoc {
   name: string;
   roles: ProviderRole[];
   area?: string;
+  /** Completed bookings, raised by the server (functions/bookings.js). */
+  jobs_completed?: number;
 }
 
 /** A member's public profile merged with their contact details, keyed by uid. */
@@ -127,6 +129,8 @@ export interface UserProfile {
   contacts: ContactData;
   /** The member's roles (providers/{uid}); [] for most members. */
   roles: ProviderRole[];
+  /** providers/{uid}.jobs_completed; 0 for most members. */
+  jobsCompleted: number;
 }
 
 export type EventCategory = 'singles_tournament' | 'doubles_tournament' | 'ladder' | 'social' | 'coaching_clinic';
@@ -196,7 +200,7 @@ export interface EventParticipant {
   /** Partner's uid (real or guest_…); '' on a doubles entry = looking for a partner (the pool). */
   partner_uid?: string;
   partner_name?: string;
-  status: 'active' | 'withdrawn' | 'cancelled';
+  status: 'active' | 'invited' | 'withdrawn' | 'cancelled';
   withdrawn_reason?: 'wrong_zone' | 'unavailable' | 'other' | '';
   withdrawn_at?: Timestamp | null;
   withdrawn_by?: string;

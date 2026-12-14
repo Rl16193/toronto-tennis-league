@@ -11,7 +11,7 @@ export const LoadingBar: React.FC<{
   barColorClassName?: string;
 }> = ({ label, progress, className, barColorClassName = 'bg-clay' }) => (
   <div className={className ?? 'absolute inset-0 z-20 bg-tennis-dark flex flex-col items-center justify-center gap-4'}>
-    <p className="text-fg font-semibold text-sm tracking-wide">{label}</p>
+    <p className="text-fg font-semibold text-sm">{label}</p>
     <div className="w-56 h-1.5 bg-fg/10 rounded-full overflow-hidden">
       <div
         className={`h-full ${barColorClassName} rounded-full transition-[width] duration-500 ease-out`}

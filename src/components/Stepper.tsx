@@ -43,7 +43,7 @@ export const Stepper: React.FC<{
         onChange={(e) => handleType(e.target.value)}
         onFocus={(e) => e.target.select()}
         aria-label={label}
-        className="w-[3ch] bg-transparent text-base font-black text-fg tabular-nums text-center outline-none focus:text-clay"
+        className="w-[3ch] bg-transparent text-base font-black text-fg tabular-nums text-center outline-none focus:underline"
       />
       <motion.button
         type="button"

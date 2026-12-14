@@ -133,7 +133,7 @@ export const Matches: React.FC = () => {
           <Icon className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 ${active ? 'text-clay' : 'text-fg/70'}`} />
         )}
         <span className={`absolute inset-x-0 bottom-0 p-2.5 ${image ? 'bg-gradient-to-t from-tennis-dark via-tennis-dark/75 to-transparent' : ''}`}>
-          <span className="block text-sm font-bold text-clay truncate">{label}</span>
+          <span className="block text-sm font-bold text-fg truncate">{label}</span>
           {fresh && <span className="block text-xs font-semibold text-fg/70 leading-tight">New Players Available</span>}
         </span>
       </button>
@@ -630,7 +630,7 @@ export const Matches: React.FC = () => {
       )}
 
       {mode !== 'tournament' && isReadyForMatches(profile) && (
-        <p className="mt-5 text-center text-xs font-bold uppercase tracking-widest text-fg/70">
+        <p className="mt-5 text-center text-xs font-bold text-fg/70">
           {budgetLeft} of {RAND_SLOTS_PER_WEEK} randomizes left this week
         </p>
       )}

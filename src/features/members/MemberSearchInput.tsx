@@ -53,7 +53,7 @@ export const MemberSearchInput: React.FC<Props> = ({
   if (value) {
     return (
       <div className="space-y-1.5">
-        <label className="block text-xs font-bold text-fg uppercase tracking-widest">{label}</label>
+        <label className="block text-xs font-bold text-fg">{label}</label>
         <div className="flex items-center justify-between rounded-2xl bg-clay/15 px-4 py-2.5">
           <span className="min-w-0 text-sm font-bold text-fg truncate">
             {value.name}
@@ -62,7 +62,7 @@ export const MemberSearchInput: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => { setSearch(''); onChange(null); }}
-            className="shrink-0 ml-3 text-xs font-bold text-fg hover:text-clay"
+            className="shrink-0 ml-3 text-xs font-bold text-fg hover:underline"
           >
             Change
           </button>
@@ -73,7 +73,7 @@ export const MemberSearchInput: React.FC<Props> = ({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-bold text-fg uppercase tracking-widest">{label}</label>
+      <label className="block text-xs font-bold text-fg">{label}</label>
       <div className="relative">
         <Search className="w-4 h-4 text-fg absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input

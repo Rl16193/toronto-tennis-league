@@ -26,7 +26,7 @@ export const SkillEditor: React.FC<{
               type="button"
               onClick={() => setSkillDraft(level)}
               className={`py-2.5 rounded-2xl text-sm font-bold border-2 transition-colors ${
-                active ? 'bg-clay/10 text-clay border-clay' : 'bg-fg/5 text-fg border-transparent hover:bg-fg/10'
+                active ? 'bg-clay/10 text-fg border-clay' : 'bg-fg/5 text-fg border-transparent hover:bg-fg/10'
               }`}
             >
               {level.toFixed(1)}
@@ -36,7 +36,7 @@ export const SkillEditor: React.FC<{
       </div>
       {/* skillBand is the same function the draw engine groups on, so this label and the
           group a player actually lands in can never disagree. */}
-      <p className="text-sm font-bold text-clay text-center">{skillBand(skillDraft)}</p>
+      <p className="text-sm font-bold text-fg text-center">{skillBand(skillDraft)}</p>
       <Button size="sm" onClick={() => onSave(skillDraft)} isLoading={saving}>Save</Button>
     </div>
   );

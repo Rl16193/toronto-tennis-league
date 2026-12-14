@@ -53,18 +53,22 @@ async function registerMemberPartner(p) {
   if (!partnerUid || partnerUid === p.uid || isGuest(partnerUid)) return;
   const ref = db().doc(`event_participants/${registrationId(p.event_id, partnerUid, p.category, p.division)}`);
   const [existing, userSnap, statsSnap] = await Promise.all([ref.get(), db().doc(`users/${partnerUid}`).get(), db().doc(`stats/${partnerUid}`).get()]);
-  if (existing.exists || !userSnap.exists) return;
+  // A withdrawn row (they left, or declined before) is invited again on the same row.
+  if ((existing.exists && existing.data().status !== 'withdrawn') || !userSnap.exists) return;
   await ref.set(registrationDoc({
     uid: partnerUid, user_name: userSnap.data().name || p.partner_name || 'Partner', event_id: p.event_id, event_name: p.event_name || '',
     category: p.category, sub_category: p.sub_category, division: p.division || '',
     skill: statsSnap.exists ? Number(statsSnap.data().skill_level || 0) : Number(p.skill || 0),
     partner_uid: p.uid, partner_name: p.user_name || '',
+    ...(existing.exists ? { created_at: existing.data().created_at } : {}),
+    // Nobody is entered without saying yes: the row waits as 'invited' until they accept.
+    status: 'invited',
   }));
   await notify(partnerUid, {
     type: 'partner_registered',
-    title: `${p.user_name || 'Your partner'} registered you for ${p.event_name || 'a tournament'}`,
-    body: 'You are in their doubles team. If that is a mistake, ask the organizer to remove you.',
-    link: `/tournament?event=${p.event_id}`,
+    title: `${p.user_name || 'A player'} named you as their doubles partner`,
+    body: `Accept or decline on your Player Dash to play ${p.event_name || 'the tournament'} with them.`,
+    link: '/profile?dash=player',
   }).catch(() => {});
   logger.info('doubles partner registered', { event: p.event_id, partnerUid });
 }
@@ -90,7 +94,24 @@ async function joinPartnerPool(p, linkPlayers) {
   }).catch(() => {});
 }
 
+/**
+ * A partner declined (their 'invited' row went to withdrawn): the captain's row drops them, which
+ * puts the captain in the partner pool, and the captain is told.
+ */
+async function partnerDeclined(p) {
+  const captainRef = db().doc(`event_participants/${registrationId(p.event_id, p.partner_uid, p.category, p.division)}`);
+  const captain = await captainRef.get();
+  if (!captain.exists || captain.data().partner_uid !== p.uid) return;
+  await captainRef.update({ partner_uid: '', partner_name: '' });
+  await notify(p.partner_uid, {
+    type: 'partner_declined',
+    title: `${p.user_name || 'Your partner'} declined your doubles invite`,
+    body: `You are still in ${p.event_name || 'the tournament'}, looking for a partner. Name another one from the tournament page.`,
+    link: `/tournament?event=${p.event_id}`,
+  }).catch(() => {});
+}
+
 module.exports = {
-  registerMemberPartner, joinPartnerPool, registrationId,
+  registerMemberPartner, partnerDeclined, joinPartnerPool, registrationId,
   effectiveZone, skillBand, resolveMergedZone, playerZone, orderOf,
 };

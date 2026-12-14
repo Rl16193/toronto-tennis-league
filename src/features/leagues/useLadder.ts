@@ -16,11 +16,17 @@ export function useLadder(eventId: string | undefined, uid: string | undefined) 
 
   useEffect(() => {
     setChallenges([]);
-    if (!eventId) return;
-    return onSnapshot(query(collection(db, 'matches'), where('category', '==', 'challenge'), where('event_id', '==', eventId)), (snap) => {
-      setChallenges(snap.docs.map((d) => ({ id: d.id, ...d.data() } as LadderChallenge)));
-    });
-  }, [eventId]);
+    // matches are members-only: a signed-out query is always denied.
+    if (!eventId || !uid) return;
+    return onSnapshot(
+      query(collection(db, 'matches'), where('category', '==', 'challenge'), where('event_id', '==', eventId)),
+      (snap) => setChallenges(snap.docs.map((d) => ({ id: d.id, ...d.data() } as LadderChallenge))),
+      (error) => {
+        console.error('Could not load ladder challenges', error);
+        setChallenges([]);
+      },
+    );
+  }, [eventId, uid]);
 
   // Open (awaiting accept/decline) challenges only — same as rallies, once accepted a challenge
   // drops out of this "needs a response" panel; the players list shows a Contact button instead.

@@ -15,6 +15,7 @@ import type { UnplacedEntry } from '../tournament/types';
 import { WithdrawReasons } from '../../features/events/EventsElements';
 import type { DisputeRow } from '../../features/matches/scoring';
 import { type FirestoreDateLike, toDate } from '../../utils/eventDates';
+import { money } from '../../features/services/types';
 
 /**
  * Presentation for the Organizer Dash on /profile. Props in, callbacks out: every read and write is
@@ -239,7 +240,7 @@ const Recorded: React.FC<{ data: OrganizerDashData }> = ({ data }) => {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-clay hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+          className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
         >
           {all ? 'Show less' : `Show ${extra} more`}
         </button>
@@ -302,7 +303,7 @@ const RecordBookingSheet: React.FC<{ data: OrganizerDashData; onClose: () => voi
               options={providers} onChange={(v) => { setProviderId(v); setServiceId(''); setPayment('price'); }} />
             <SelectField label="Service" value={serviceId} placeholder={providerId ? 'Choose a service' : 'Choose a provider first'}
               disabled={!providerId}
-              options={offers.map((r) => ({ value: r.id, label: r.offer, hint: `${r.total_price}${r.points_cost > 0 ? ` · ${r.points_cost} points` : ''}` }))}
+              options={offers.map((r) => ({ value: r.id, label: r.offer, hint: `${money(r.total_price)}${r.points_cost > 0 ? ` · ${r.points_cost} points` : ''}` }))}
               onChange={(v) => { setServiceId(v); setPayment('price'); }} />
 
             <div>
@@ -348,7 +349,7 @@ const Bookings: React.FC<{ data: OrganizerDashData }> = ({ data }) => {
       <button
         type="button"
         onClick={() => { setNote(''); setOpen(true); }}
-        className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-clay hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+        className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
       >
         Record a completed booking
       </button>

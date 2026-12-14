@@ -120,7 +120,7 @@ export const RRGroupCard: React.FC<Props> = ({
         <h3 className="text-sm font-bold text-fg min-w-0 truncate">{groupLabel}</h3>
         {!!onSetGroupBonus && matches.length > 0 && (
           <div className="shrink-0 flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-fg/70">
+            <span className="text-xs font-bold text-fg/70">
               {bonusAwarded ? 'Bonus Awarded' : 'Group Bonus'}
             </span>
             <label className={`relative inline-flex items-center shrink-0 ${isCreator && !awarding ? 'cursor-pointer' : 'cursor-default opacity-50'}`}>
@@ -157,7 +157,7 @@ export const RRGroupCard: React.FC<Props> = ({
                   type="button"
                   disabled={naming}
                   onClick={() => tapTakeBack(() => void nameWinner(null))}
-                  className="shrink-0 text-xs font-bold text-clay hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+                  className="shrink-0 text-xs font-bold text-fg hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
                 >
                   {takeBackArmed ? 'Sure? Event reopens' : 'Take back'}
                 </button>
@@ -221,11 +221,11 @@ export const RRGroupCard: React.FC<Props> = ({
                       <PlayerName uid={row.userId} name={row.name} />
                     </span>
                     {isAdvancing && (
-                      <span className="px-1.5 py-0.5 rounded text-xs font-bold border border-clay/50 text-clay uppercase tracking-wider shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-xs font-bold border border-clay/50 text-fg shrink-0">
                         ADV
                       </span>
                     )}
-                    <span className="text-clay font-black text-sm tabular-nums shrink-0">{row.points} pts</span>
+                    <span className="text-fg font-black text-sm tabular-nums shrink-0">{row.points} pts</span>
                   </button>
                   {/* Move this player to another zone: writes their preferred_zone. The server
                       keeps every match they have with a real opponent. */}
@@ -381,7 +381,7 @@ export const RRGroupCard: React.FC<Props> = ({
             aria-expanded={matchesOpen}
             className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-fg/5 transition-colors"
           >
-            <span className="text-xs font-bold uppercase tracking-widest text-fg/70">
+            <span className="text-xs font-bold text-fg/70">
               Matches ({matches.length})
             </span>
             {matchesOpen
@@ -411,7 +411,7 @@ export const RRGroupCard: React.FC<Props> = ({
                     </div>
                     <div className="shrink-0 flex items-center gap-2">
                       {isDone && (
-                        <span className="text-xs font-bold text-badge-win uppercase tracking-wider">Done</span>
+                        <span className="text-xs font-bold text-badge-win">Done</span>
                       )}
                       <RemindButton match={m} />
                       {!!onSubmitScore && (
@@ -433,7 +433,7 @@ export const RRGroupCard: React.FC<Props> = ({
         <div className="border-t border-fg/10 px-4 py-4 space-y-3">
           {onRenameGroup && (
             <div className="space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Group Name</p>
+              <p className="text-xs font-bold text-fg/70">Group name</p>
               <div className="flex items-center gap-2">
                 <input
                   value={labelDraft}
@@ -443,14 +443,14 @@ export const RRGroupCard: React.FC<Props> = ({
                 <button
                   onClick={() => onRenameGroup(labelDraft)}
                   disabled={!labelDraft.trim() || labelDraft.trim() === groupLabel}
-                  className="px-3 py-1 rounded-2xl bg-clay/20 text-clay text-xs font-bold hover:bg-clay/30 transition-colors disabled:opacity-50"
+                  className="px-3 py-1 rounded-2xl bg-clay/20 text-fg text-xs font-bold hover:bg-clay/30 transition-colors disabled:opacity-50"
                 >
                   Rename
                 </button>
               </div>
             </div>
           )}
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Reassign Players</p>
+          <p className="text-xs font-bold text-fg/70">Reassign players</p>
           {localPlayers.map((p, idx) => {
             return (
               <div key={p.uid} className="flex items-center gap-2">

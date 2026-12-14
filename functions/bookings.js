@@ -19,7 +19,7 @@ const { isOrganizer, providerIdFor, providerMemberUids } = require('./lib/roles'
 const { requireAuth, requireDocId } = require('./lib/callable');
 const { recordServiceLead } = require('./lib/serviceLeads');
 const {
-  isGroup, assertNoOpenBooking, assertCan, newBooking, releaseRedeem, cancelInTx, labelsFor, notifyNewBooking,
+  isGroup, assertNoOpenBooking, assertCan, newBooking, releaseRedeem, cancelInTx, labelsFor, notifyNewBooking, textMember,
 } = require('./lib/bookingState');
 const { linkPlayers } = require('./connections');
 
@@ -50,7 +50,7 @@ exports.bookService = onCall({ region: REGION }, async (request) => {
   });
 
   logger.info(`Booking ${ref.id}: ${uid} booked ${service.id}`);
-  await notifyNewBooking(providerUids, booking);
+  await notifyNewBooking(providerUids, booking, ref.id);
   return { bookingId: ref.id };
 });
 
@@ -107,6 +107,7 @@ exports.startBooking = onCall({ region: REGION }, async (request) => {
     body: coaching ? `${provider} confirmed your ${offer} lesson.` : `${provider} has your racquet for ${offer}.`,
     link: '/marketplace',
   });
+  await textMember(booking, booking.id);
   return { ok: true };
 });
 
@@ -121,6 +122,7 @@ exports.declineBooking = onCall({ region: REGION }, async (request) => {
     body: `${provider} can’t take ${offer}.${refund ? ' An organizer will review refunding your points.' : ''}`,
     link: '/marketplace',
   });
+  await textMember(booking, booking.id);
   if (refund) await notifyRefundReview(booking, `${provider} declined`);
   return { ok: true };
 });
@@ -162,6 +164,7 @@ exports.finishBooking = onCall({ region: REGION }, async (request) => {
       : `${provider} marked ${offer} ready. Confirm once you have it.`,
     link: '/profile?dash=player',
   });
+  await textMember(booking, booking.id);
   return { ok: true };
 });
 
@@ -179,6 +182,8 @@ exports.confirmBooking = onCall({ region: REGION }, async (request) => {
     tx.update(ref, yes
       ? { status: 'completed', completed_at: now, updated_at: now }
       : { completion_requested_at: null, updated_at: now });
+    // The public count on Services and the provider's profile: every completed booking.
+    if (yes) tx.set(db().doc(`providers/${b.provider_id}`), { jobs_completed: FieldValue.increment(1) }, { merge: true });
   });
 
   const providers = await providerMemberUids(booking.provider_id).catch(() => []);
@@ -195,6 +200,8 @@ exports.confirmBooking = onCall({ region: REGION }, async (request) => {
     counterpart_uid: booking.uid,
     counterpart_name: booking.user_name,
   });
+  // No: providers get the text too (organizers stay in-app only).
+  if (!yes) await Promise.all(providers.map((p) => textMember(booking, booking.id, p)));
   if (!yes) {
     const organizers = (await organizerUids().catch(() => [])).filter((o) => !providers.includes(o));
     await notify(organizers, {
@@ -288,7 +295,7 @@ exports.lessonGroup = onCall({ region: REGION }, async (request) => {
         body: `${provider} cancelled the ${offer} class.${refund ? ' An organizer will review refunding your points.' : ''}`,
       },
     }[action === 'add' ? 'create' : action];
-    return notify(b.uid, { ...message, link: '/profile?dash=player' });
+    return Promise.all([notify(b.uid, { ...message, link: '/profile?dash=player' }), textMember(b, b.id)]);
   }));
   await Promise.all(refunded.map((b) => notifyRefundReview(b, `${provider} cancelled the class`)));
   return { ok: true, group };
@@ -342,6 +349,7 @@ exports.recordBooking = onCall({ region: REGION }, async (request) => {
   const batch = db().batch();
   batch.create(ref, booking);
   batch.update(serviceSnap.ref, { booking_count: FieldValue.increment(1) });
+  batch.set(db().doc(`providers/${service.provider_id}`), { jobs_completed: FieldValue.increment(1) }, { merge: true });
   await batch.commit();
   await linkPlayers(memberUid, service.provider_id, 'booking');
 
