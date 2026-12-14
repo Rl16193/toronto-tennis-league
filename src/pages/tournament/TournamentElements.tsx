@@ -105,7 +105,7 @@ export const ChangeZoneModal: React.FC<{
         <p className="text-sm">
           <a
             href="/courts"
-            className="font-bold text-clay underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+            className="font-bold text-fg underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
           >
             See which zone a court is in
           </a>
@@ -133,7 +133,7 @@ export const ChangeZoneModal: React.FC<{
                     {ZONE_COURT_COUNTS[z].courts} courts · {ZONE_COURT_COUNTS[z].sites} locations
                   </span>
                 </span>
-                {isCurrent && <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-fg/70">Current</span>}
+                {isCurrent && <span className="shrink-0 text-xs font-bold text-fg/70">Current</span>}
               </button>
             );
           })}
@@ -172,7 +172,7 @@ const QueueDropdown: React.FC<{
         aria-expanded={open}
         className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-amber-500/5 transition-colors"
       >
-        <span className="text-xs font-bold uppercase tracking-widest text-badge">
+        <span className="text-xs font-bold text-badge">
           {title} ({count})
         </span>
         {open ? <ChevronUp className="w-4 h-4 text-badge shrink-0" />
@@ -357,7 +357,7 @@ export const RRConfigModal: React.FC<{
         {/* How groups + knockout are formed (sizes are automatic — see the preview on the page) */}
         {playerCount >= 3 ? (
           <div className="rounded-2xl bg-fg/5 p-3 space-y-1.5 text-sm">
-            <p className="text-fg/70 text-xs font-bold uppercase tracking-widest mb-1">How it works</p>
+            <p className="text-fg/70 text-xs font-bold mb-1">How it works</p>
             <p className="text-fg/70">
               Groups are formed automatically by <span className="text-fg">skill band</span> and{' '}
               <span className="text-fg">preferred-court zone</span>, in balanced groups of 3–5.
@@ -496,7 +496,7 @@ export const ZoneDrawConfigPanel: React.FC<{
               {config.enabled ? 'Each zone runs its own draws' : 'One draw per skill, zones ignored'}
             </span>
           </span>
-          <span className={`text-xs font-black uppercase tracking-wide shrink-0 ${config.enabled ? 'text-clay' : 'text-fg/70'}`}>
+          <span className={`text-xs font-black shrink-0 ${config.enabled ? 'text-fg' : 'text-fg/70'}`}>
             {config.enabled ? 'On' : 'Off'}
           </span>
         </button>
@@ -540,7 +540,7 @@ export const ZoneDrawConfigPanel: React.FC<{
                         key={s}
                         type="button"
                         onClick={() => onUnmerge(s)}
-                        className="px-2.5 py-1 rounded-2xl text-xs font-bold bg-clay/10 text-clay hover:bg-clay/20 transition-colors"
+                        className="px-2.5 py-1 rounded-2xl text-xs font-bold bg-clay/10 text-fg hover:bg-clay/20 transition-colors"
                       >
                         Unmerge {labelOf(s)}
                       </button>
@@ -555,7 +555,7 @@ export const ZoneDrawConfigPanel: React.FC<{
         {/* "Merge <zone> into…" — the target list is every other active zone. */}
         {mergeSource && (
           <div className="rounded-2xl border border-clay/40 bg-clay/5 p-3.5 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest text-clay">
+            <p className="text-xs font-bold text-fg">
               Merge {labelOf(mergeSource)} into
             </p>
             <div className="space-y-1.5">
@@ -585,7 +585,7 @@ export const ZoneDrawConfigPanel: React.FC<{
             here may have no draw at all. */}
         {preferred.rows.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Preferred zones</p>
+            <p className="text-xs font-bold text-fg/70">Preferred zones</p>
             <p className="text-xs text-fg/70">
               Where players say they want to play, from their own zone.
             </p>
@@ -747,7 +747,7 @@ export const DrawTabs: React.FC<{
                 >
                   <span className="flex items-baseline gap-2 max-w-full">
                     <h2 className="text-lg font-bold text-fg truncate">{name}</h2>
-                    {isMyDraw && <span className="shrink-0 text-xs font-bold text-clay">My Draw</span>}
+                    {isMyDraw && <span className="shrink-0 text-xs font-bold text-fg">My Draw</span>}
                   </span>
                   {drawCounts && (
                     <span className="text-xs text-fg/70">{countOf(level?.draws ?? [currentDraw])} signed up</span>
@@ -892,7 +892,7 @@ export const PastDrawsSheet: React.FC<{ eventId: string; signedIn: boolean; onCl
       <div className="p-4 pt-1 space-y-6">
         {!signedIn && data && (
           <p className="text-sm text-fg/70">
-            <Link to="/login" className="font-semibold text-clay underline underline-offset-2">Log in</Link> to reveal player names.
+            <Link to="/login" className="font-semibold text-fg underline underline-offset-2">Log in</Link> to reveal player names.
           </p>
         )}
         {failed ? (
@@ -987,7 +987,7 @@ export const TournamentHeader: React.FC<{
       }`}
     >
       <span className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${
-        danger ? 'bg-red-500/15 text-badge-loss' : active ? 'bg-clay/20 text-clay' : 'bg-fg/5 text-fg/70'
+        danger ? 'bg-red-500/15 text-badge-loss' : active ? 'bg-clay/20 text-fg' : 'bg-fg/5 text-fg/70'
       }`}>
         {icon}
       </span>
@@ -995,7 +995,7 @@ export const TournamentHeader: React.FC<{
         <span className={`block text-sm font-bold ${danger ? 'text-badge-loss' : 'text-fg'}`}>{label}</span>
         {hint && <span className="block text-xs text-fg/70 mt-0.5">{hint}</span>}
       </span>
-      {active && <span className="text-xs font-black uppercase tracking-wide text-clay shrink-0">On</span>}
+      {active && <span className="text-xs font-black text-fg shrink-0">On</span>}
     </button>
   );
 
@@ -1046,7 +1046,7 @@ export const TournamentHeader: React.FC<{
             )}
             {canMerge && (
               <>
-                <p className="text-xs font-bold uppercase tracking-widest text-fg/70 pt-2">Merge Draws</p>
+                <p className="text-xs font-bold text-fg/70 pt-2">Merge draws</p>
                 {mergeSections.map((section) => {
                   const isExpanded = expandedMerge === section.key;
                   return (
@@ -1235,7 +1235,7 @@ export const AddTeammatePanel: React.FC<AddTeammatePanelProps> = ({ currentUserI
 
       {isGuest && (
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-fg uppercase tracking-widest" htmlFor="tm-skill">
+          <label className="block text-xs font-bold text-fg" htmlFor="tm-skill">
             Their skill level (1–5)
           </label>
           <input
@@ -1305,7 +1305,7 @@ export const AddPlayerPanel: React.FC<AddPlayerPanelProps> = ({
     <div className="mb-6 rounded-2xl bg-tennis-surface/40 p-4">
       <div className="flex items-center gap-2 mb-4">
         <UserPlus className="w-4 h-4 text-clay" />
-        <span className="text-sm font-bold text-fg uppercase tracking-widest">Add Player</span>
+        <span className="text-sm font-bold text-fg">Add player</span>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">

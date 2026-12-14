@@ -140,7 +140,7 @@ describe('services: a provider maintains their own offers', () => {
   const offer = (extra = {}) => ({
     category: 'coaching', sub_category: 'private', provider_id: 'coach1', provider_name: 'Ace', area: 'Leslieville',
     offer: 'Private lesson', brands: '', discount: 0, total_price: 60, discounted_price: 60, points_cost: 0,
-    certified: false, capacity: 1, duration: '1 hr', redeem_booking_id: '', active: true, ...extra,
+    certified: false, capacity: 1, duration: '1 hr', redeem_booking_id: '', booking_count: 0, active: true, ...extra,
   });
   beforeEach(async () => {
     await seed('providers/coach1', { roles: ['coach'] });
@@ -491,5 +491,51 @@ describe('listings and task claims', () => {
     await assertFails(setDoc(doc(as('p1'), 'task_claims/c4'), claim({ category: 'bonus', sub_category: 'bonus' })));
     await assertFails(updateDoc(doc(as('p1'), 'task_claims/c1'), { status: 'approved' }));
     await assertSucceeds(updateDoc(doc(as(ORGANIZER), 'task_claims/c1'), { status: 'approved' }));
+  });
+});
+
+describe('event_participants: a doubles partner invite (S5) is answered only by the partner', () => {
+  const invited = (extra = {}) => ({
+    uid: 'pp', user_name: 'Test Partner', event_id: 'e1', category: 'doubles_tournament', sub_category: 'knockout', division: "Men's",
+    partner_uid: 'cap', partner_name: 'Test Captain', status: 'invited', skill: 3.5,
+    withdrawn_reason: '', withdrawn_at: null, withdrawn_by: '', created_at: new Date(), ...extra,
+  });
+  const ROW = 'event_participants/e1_pp_mensdoubles';
+  const decline = (by = 'pp') => ({ status: 'withdrawn', withdrawn_reason: 'other', withdrawn_at: serverTimestamp(), withdrawn_by: by });
+
+  test('nobody can create a row as invited: only the server names a partner', async () => {
+    await seedEvent();
+    await assertFails(setDoc(doc(as('pp'), ROW), invited()));
+    await assertFails(setDoc(doc(as('cap'), ROW), invited()));
+  });
+  test('the partner accepts: invited to active, status only', async () => {
+    await seedEvent();
+    await seed(ROW, invited());
+    await assertFails(updateDoc(doc(as('pp'), ROW), { status: 'active', partner_uid: '' }));
+    await assertSucceeds(updateDoc(doc(as('pp'), ROW), { status: 'active' }));
+  });
+  test('the captain, or any other member, cannot accept for the partner', async () => {
+    await seedEvent();
+    await seed(ROW, invited());
+    await assertFails(updateDoc(doc(as('cap'), ROW), { status: 'active' }));
+    await assertFails(updateDoc(doc(as('p9'), ROW), { status: 'active' }));
+  });
+  test('no accepting into a cancelled event', async () => {
+    await seedEvent({ status: 'cancelled' });
+    await seed(ROW, invited());
+    await assertFails(updateDoc(doc(as('pp'), ROW), { status: 'active' }));
+  });
+  test('the partner declines: invited to withdrawn with a reason, by themselves only', async () => {
+    await seedEvent();
+    await seed(ROW, invited());
+    await assertFails(updateDoc(doc(as('cap'), ROW), decline('cap')));
+    await assertFails(updateDoc(doc(as('pp'), ROW), { ...decline(), withdrawn_reason: 'changed my mind' }));
+    await assertFails(updateDoc(doc(as('pp'), ROW), decline('cap')));
+    await assertSucceeds(updateDoc(doc(as('pp'), ROW), decline()));
+  });
+  test('a declined (withdrawn) partner cannot flip themselves straight back to invited', async () => {
+    await seedEvent();
+    await seed(ROW, invited({ status: 'withdrawn', withdrawn_reason: 'other', withdrawn_by: 'pp', withdrawn_at: new Date() }));
+    await assertFails(updateDoc(doc(as('pp'), ROW), { status: 'invited' }));
   });
 });

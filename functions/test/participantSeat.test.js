@@ -48,7 +48,7 @@ test('a member partner is registered with the joiner, once, and told', async () 
   const row = rows.docs[0].data();
   assert.deepEqual(
     [row.user_name, row.partner_uid, row.partner_name, row.skill, row.status, row.category, row.sub_category, row.division],
-    ['Pia', 'j', 'Jo', 3.5, 'active', 'doubles_tournament', 'knockout', "Men's"],
+    ['Pia', 'j', 'Jo', 3.5, 'invited', 'doubles_tournament', 'knockout', "Men's"],
   );
   assert.deepEqual([row.withdrawn_reason, row.withdrawn_at, row.withdrawn_by], ['', null, '']);
   assert.equal(await alerts('pp', 'partner_registered'), 1);
@@ -101,4 +101,77 @@ test('a player with a partner, a withdrawn one or a singles player joins no pool
   await joinPartnerPool(joiner(), link);
   assert.deepEqual(links, []);
   assert.equal(await alerts('o1', 'partner_pool_joined'), 0);
+});
+
+// ── S5: a named member partner is invited, never entered; accept, decline, re-invite ──
+
+const { partnerDeclined } = require('../lib/participantSeat');
+const { onParticipantSeat } = require('../participantWorkflow');
+const fakeSnap = (data) => ({ data: () => data, exists: !!data });
+const fire = (id, before, after) => onParticipantSeat.run({ data: { before: fakeSnap(before), after: fakeSnap(after) }, params: { participantId: id } });
+
+test('S5: a named member partner gets an invited row, not an active one, and is sent to the Player Dash', async () => {
+  await db.doc('users/pp').set({ name: 'Test Partner' });
+  await registerMemberPartner(doubles({ partner_uid: 'pp', partner_name: 'Test Partner' }));
+  const row = (await db.doc('event_participants/e1_pp_mensdoubles').get()).data();
+  assert.deepEqual([row.status, row.partner_uid], ['invited', 'j']);
+  const n = (await db.collection('notifications').where('uid', '==', 'pp').where('sub_category', '==', 'partner_registered').get()).docs[0].data();
+  assert.equal(n.link, '/profile?dash=player');
+});
+
+test('S5: a withdrawn (declined) partner row is invited again on the same row; an active or invited row is left alone', async () => {
+  await db.doc('users/pp').set({ name: 'Test Partner' });
+  const created = new Date('2026-01-01T12:00:00Z');
+  await db.doc('event_participants/e1_pp_mensdoubles').set(doubles({
+    uid: 'pp', user_name: 'Test Partner', partner_uid: 'j', status: 'withdrawn', withdrawn_reason: 'other', created_at: created,
+  }));
+  await registerMemberPartner(doubles({ partner_uid: 'pp' }));
+  const row = (await db.doc('event_participants/e1_pp_mensdoubles').get()).data();
+  assert.deepEqual([row.status, row.withdrawn_reason, row.withdrawn_at], ['invited', '', null]);
+  assert.equal(row.created_at.toDate().getTime(), created.getTime());
+  assert.equal((await db.collection('event_participants').get()).size, 1);
+  // Already active (they joined themselves): never demoted back to invited.
+  await db.doc('event_participants/e1_pp_mensdoubles').update({ status: 'active' });
+  await registerMemberPartner(doubles({ partner_uid: 'pp' }));
+  assert.equal((await db.doc('event_participants/e1_pp_mensdoubles').get()).data().status, 'active');
+  assert.equal(await alerts('pp', 'partner_registered'), 1);
+});
+
+test('S5: a decline clears the captain\'s partner and tells the captain; a captain who moved on is untouched', async () => {
+  await db.doc('event_participants/e1_j_mensdoubles').set(doubles({ partner_uid: 'pp', partner_name: 'Test Partner' }));
+  const declined = doubles({ uid: 'pp', user_name: 'Test Partner', partner_uid: 'j', partner_name: 'Jo', status: 'withdrawn' });
+  await partnerDeclined(declined);
+  const cap = (await db.doc('event_participants/e1_j_mensdoubles').get()).data();
+  assert.deepEqual([cap.partner_uid, cap.partner_name, cap.status], ['', '', 'active']);
+  assert.equal(await alerts('j', 'partner_declined'), 1);
+  // The captain has named someone else since: a late decline from the old partner changes nothing.
+  await db.doc('event_participants/e1_j_mensdoubles').update({ partner_uid: 'p3', partner_name: 'Test Player 3' });
+  await partnerDeclined(declined);
+  assert.equal((await db.doc('event_participants/e1_j_mensdoubles').get()).data().partner_uid, 'p3');
+  assert.equal(await alerts('j', 'partner_declined'), 1);
+});
+
+test('S5 through onParticipantSeat: invited -> withdrawn declines (no organizer withdrawal alert); invited -> active accepts', async () => {
+  await db.doc('users/j').set({ name: 'Jo' });
+  await db.doc('users/pp').set({ name: 'Test Partner' });
+  const capRow = doubles({ partner_uid: 'pp', partner_name: 'Test Partner' });
+  await db.doc('event_participants/e1_j_mensdoubles').set(capRow);
+  const inv = doubles({ uid: 'pp', user_name: 'Test Partner', partner_uid: 'j', partner_name: 'Jo', status: 'invited' });
+  await db.doc('event_participants/e1_pp_mensdoubles').set(inv);
+
+  // Accept: nothing new is registered, the captain keeps the partner.
+  const acc = { ...inv, status: 'active' };
+  await db.doc('event_participants/e1_pp_mensdoubles').set(acc);
+  await fire('e1_pp_mensdoubles', inv, acc);
+  assert.equal((await db.collection('event_participants').get()).size, 2);
+  assert.equal((await db.doc('event_participants/e1_j_mensdoubles').get()).data().partner_uid, 'pp');
+  assert.equal(await alerts('j', 'partner_declined'), 0);
+
+  // Decline (from a fresh invite): captain loses the partner, organizers hear nothing.
+  const dec = { ...inv, status: 'withdrawn', withdrawn_reason: 'other', withdrawn_by: 'pp' };
+  await db.doc('event_participants/e1_pp_mensdoubles').set(dec);
+  await fire('e1_pp_mensdoubles', inv, dec);
+  assert.equal((await db.doc('event_participants/e1_j_mensdoubles').get()).data().partner_uid, '');
+  assert.equal(await alerts('j', 'partner_declined'), 1);
+  assert.equal(await alerts('org-1', 'organizer_player_withdrew'), 0);
 });

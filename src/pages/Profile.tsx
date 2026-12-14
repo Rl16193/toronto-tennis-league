@@ -117,8 +117,8 @@ export const Profile: React.FC = () => {
     <div className={`${dashOn ? 'max-w-2xl xl:max-w-6xl' : 'max-w-xl'} mx-auto px-4 sm:px-6 pb-20 pt-8 space-y-4`}>
       {incompleteFields.length > 0 && (
         <div className="px-1">
-          <p className="text-sm text-clay font-bold mb-1">Profile incomplete</p>
-          <p className="text-sm text-clay">Please add details for: {incompleteFields.join(', ')}.</p>
+          <p className="text-sm text-fg font-bold mb-1">Profile incomplete</p>
+          <p className="text-sm text-fg">Please add details for: {incompleteFields.join(', ')}.</p>
         </div>
       )}
 
@@ -195,12 +195,12 @@ export const Profile: React.FC = () => {
       {/* Site links relocated here from the removed global footer. */}
       <div className="pt-6 mt-2 border-t border-fg/5">
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-fg/70">
-          <Link to="/about" className="hover:text-clay transition-colors">About Us</Link>
-          <Link to="/terms" className="hover:text-clay transition-colors">Terms of Service</Link>
-          <Link to="/privacy" className="hover:text-clay transition-colors">Privacy Policy</Link>
+          <Link to="/about" className="hover:underline transition-colors">About Us</Link>
+          <Link to="/terms" className="hover:underline transition-colors">Terms of Service</Link>
+          <Link to="/privacy" className="hover:underline transition-colors">Privacy Policy</Link>
           <ContactLink />
           <InstagramLink />
-          <button type="button" onClick={() => setDeleteOpen(true)} className="hover:text-clay transition-colors">Delete account</button>
+          <button type="button" onClick={() => setDeleteOpen(true)} className="hover:underline transition-colors">Delete account</button>
         </div>
       </div>
       {deleteOpen && <DeleteAccountSheet onClose={() => setDeleteOpen(false)} />}

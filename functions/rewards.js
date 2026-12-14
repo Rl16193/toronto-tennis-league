@@ -21,7 +21,7 @@ const { isOrganizer } = require('./lib/roles');
 const { normalizeCouponCode, requireAuth, requireDocId } = require('./lib/callable');
 const { recordServiceLead } = require('./lib/serviceLeads');
 const { num } = require('./lib/points');
-const { OPEN_BOOKING_STATUSES, isGroup, assertNoOpenBooking, newBooking, labelsFor, notifyNewBooking } = require('./lib/bookingState');
+const { OPEN_BOOKING_STATUSES, isGroup, assertNoOpenBooking, newBooking, labelsFor, notifyNewBooking, textMember } = require('./lib/bookingState');
 
 const db = () => admin.firestore();
 
@@ -94,7 +94,7 @@ exports.redeemReward = onCall({ region: REGION }, async (request) => {
       });
       if (result === null) continue;
       logger.info(`Redemption ${code} — ${uid} spent ${cost} on ${serviceId}, booking ${bookingRef.id}`);
-      await notifyNewBooking(providerUids, result);
+      await notifyNewBooking(providerUids, result, bookingRef.id);
       return { code, bookingId: bookingRef.id };
     } catch (err) {
       if (err instanceof HttpsError) throw err;
@@ -129,9 +129,10 @@ exports.reviewRedemption = onCall({ region: REGION }, async (request) => {
       const spent = num(statsSnap.exists ? statsSnap.data().pointsSpent : 0);
       tx.set(statsRef, { pointsSpent: Math.max(0, spent - num(b.points)), updated_at: FieldValue.serverTimestamp() }, { merge: true });
     }
-    return b;
+    return { ...b, id: snap.id };
   });
 
+  await textMember(booking, booking.id);
   const { offer } = await labelsFor(booking);
   await notify(booking.uid, {
     type: approve ? 'reward_cancelled' : 'reward_cancel_declined',

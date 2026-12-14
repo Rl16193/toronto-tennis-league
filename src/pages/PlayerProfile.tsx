@@ -12,13 +12,14 @@ import type { TournamentMatch } from './tournament/types';
 import { BadgeRow } from '../features/tasks/BadgePicker';
 import { skillTier, leagueDivision, leagueAgeCategory } from '../utils/skillLevels';
 import { isCancelledEvent, providerTags } from '../utils/eventTypes';
+import { JOBS_PILL_CLS, jobsLabel } from '../features/services/types';
 import { contactChannels } from '../components/ContactOpponentButton';
 
 import { deriveResults } from '../features/matches/tournamentResults';
 import { playerRecord, useUserMatches } from '../features/matches/useUserMatches';
 
 const SectionLabel: React.FC<{ icon?: React.ReactNode; label: string }> = ({ icon, label }) => (
-  <span className="text-xs font-bold text-fg/70 uppercase tracking-widest flex items-center gap-1.5">{icon}{label}</span>
+  <span className="text-xs font-bold text-fg/70 flex items-center gap-1.5">{icon}{label}</span>
 );
 
 const Pill: React.FC<{ label: string }> = ({ label }) => (
@@ -38,6 +39,7 @@ export const PlayerProfile: React.FC = () => {
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [organizer, setOrganizer] = useState<MemberInfo | null>(null);
   const [roles, setRoles] = useState<ProviderRole[]>([]);
+  const [jobsCompleted, setJobsCompleted] = useState(0);
   const [loading, setLoading] = useState(true);
   // The same played matches, streak and P/G Won as the Player Dash (useUserMatches, playerRecord).
   const { matches: played, upcoming } = useUserMatches(userId);
@@ -66,6 +68,7 @@ export const PlayerProfile: React.FC = () => {
           getDoc(doc(db, 'providers', userId)).catch(() => null),
         ]);
         setRoles(providerDoc?.exists() ? ((providerDoc.data() as ProviderDoc).roles ?? []) : []);
+        setJobsCompleted(providerDoc?.exists() ? Number((providerDoc.data() as ProviderDoc).jobs_completed) || 0 : 0);
 
         const playerData = userDoc.exists()
           ? { ...(userDoc.data() as UserData), ...(contactsDoc?.exists() ? (contactsDoc.data() as ContactData) : {}) }
@@ -137,7 +140,7 @@ export const PlayerProfile: React.FC = () => {
 
   const s = stats;
   const statTiles = [
-    { label: 'Streak', value: record.streak ?? '—', accent: 'text-clay' },
+    { label: 'Streak', value: record.streak ?? '—', accent: 'text-fg' },
     { label: 'RS Points', value: `${rsPoints}`, accent: 'text-fg' },
     { label: 'League Points', value: `${s?.leaguePoints ?? 0}`, accent: 'text-fg' },
     { label: 'Matches', value: `${s?.matchesPlayed ?? 0}`, accent: 'text-fg' },
@@ -174,6 +177,7 @@ export const PlayerProfile: React.FC = () => {
             <p className="text-lg font-bold text-fg mt-0.5">
               {player.name || '—'}
             </p>
+            {jobsCompleted > 0 && <span className={`${JOBS_PILL_CLS} mt-1`}>{jobsLabel(jobsCompleted, roles.includes('coach'))}</span>}
           </div>
 
           {/* Three channel buttons rather than the raw number/address printed on screen. The app
@@ -273,7 +277,7 @@ export const PlayerProfile: React.FC = () => {
             <motion.div key={t.label} {...fadeUp} transition={{ ...fadeUp.transition, delay: staggerDelay(i) }} className="min-w-0 rounded-2xl bg-fg/5 px-3 py-4 text-center flex flex-col justify-center">
               {/* Long values (a round name) drop a size so they stay inside the tile. */}
               <p className={`${t.value.length > 6 ? 'text-lg' : 'text-2xl'} font-black leading-tight break-words ${t.accent}`}>{t.value}</p>
-              <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mt-1">{t.label}</p>
+              <p className="text-xs font-bold text-fg/70 mt-1">{t.label}</p>
             </motion.div>
           ))}
         </div>

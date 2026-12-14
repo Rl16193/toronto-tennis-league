@@ -59,7 +59,7 @@ const ListingCard: React.FC<{
           </div>
           <p className="text-xs text-fg/70 mt-0.5">
             {listing.condition} · {listing.user_name || 'Member'}
-            {gone && <span className="ml-1.5 text-clay font-bold">{STATUS_LABEL[listing.status]}</span>}
+            {gone && <span className="ml-1.5 text-fg font-bold">{STATUS_LABEL[listing.status]}</span>}
           </p>
           <p className="text-xs text-fg/70 mt-1.5 leading-relaxed line-clamp-3">{listing.description}</p>
         </div>
@@ -132,7 +132,7 @@ export const ListingsTab: React.FC<{
         </p>
         {!user && (
           <p className="text-sm text-fg/70 mt-1.5">
-            <Link to="/login" className="text-clay font-bold hover:underline">Log in</Link> to post something.
+            <Link to="/login" className="text-fg font-bold hover:underline">Log in</Link> to post something.
           </p>
         )}
       </div>
@@ -186,7 +186,7 @@ const ExistingPhoto: React.FC<{ path: string; onRemove: () => void }> = ({ path,
 const fieldCls =
   'w-full rounded-2xl bg-tennis-dark/70 px-3.5 py-2.5 text-sm text-fg ' +
   'placeholder-fg/70 outline-none focus:border-clay focus:ring-2 focus:ring-clay/20';
-const labelCls = 'block text-xs font-bold uppercase tracking-widest text-fg/70 mb-1.5';
+const labelCls = 'block text-xs font-bold text-fg/70 mb-1.5';
 
 export const ListingForm: React.FC<{ category: ListingCategory; editingListing?: Listing; onClose: () => void }> = ({ category, editingListing, onClose }) => {
   const { user, profile } = useAuth();

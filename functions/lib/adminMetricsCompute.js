@@ -2,8 +2,6 @@
  * Pure metric computation for the admin dashboard, kept out of adminMetrics.js so it can be run
  * against an export without Firebase credentials, and so index.js never re-exports a non-function
  * (the Firebase CLI treats every export it finds there as a Cloud Function).
- *
- * Definitions mirror analysis/build-engagement-xlsx.py — change one, change both.
  */
 const { isGuest } = require('./constants');
 

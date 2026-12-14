@@ -57,7 +57,11 @@ export const useTournament = (eventIdOverride?: string, playerView = false) => {
   const [participants, setParticipants] = useState<EventParticipant[]>([]);
   // Active registrations. Withdrawn rows stay as the record, so anything about a player's CURRENT
   // registration reads this, not participants.
-  const activeParticipants = useMemo(() => participants.filter((p) => p.status === 'active'), [participants]);
+  // A doubles team stays out until the partner it named accepts (their row is 'invited' till then).
+  const activeParticipants = useMemo(() => {
+    const invited = new Set(participants.filter((p) => p.status === 'invited').map((p) => `${p.uid}|${p.partner_uid}`));
+    return participants.filter((p) => p.status === 'active' && !invited.has(`${p.partner_uid}|${p.uid}`));
+  }, [participants]);
   const [rawMatches, setMatches] = useState<TournamentMatch[]>([]);
   // A match doc carries only status + winner_uid; its score, walkover and points are the applied
   // submission, merged on here so every view reads `m.result`.

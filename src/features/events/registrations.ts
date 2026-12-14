@@ -1,4 +1,5 @@
-// One registration lifecycle: new → withdrawn → active again, always on the same row.
+// One registration lifecycle: new (or invited, for a named doubles partner) → withdrawn → active
+// again, always on the same row.
 // Pure (no Firestore reads or writes), so Join, the Tournament page and the dashes share it.
 import { Timestamp } from 'firebase/firestore';
 
@@ -42,5 +43,7 @@ export const reactivation = () => ({ status: 'active', withdrawn_reason: '', wit
  */
 export const joinWrite = (existing: { status?: string } | undefined, row: ReturnType<typeof newRegistration>) =>
   existing?.status === 'active' ? null
+    // Named as someone's doubles partner: joining accepts that invite (only status changes).
+    : existing?.status === 'invited' ? { update: reactivation() }
     : existing ? { update: { ...reactivation(), user_name: row.user_name, division: row.division, skill: row.skill, partner_uid: row.partner_uid, partner_name: row.partner_name } }
       : { set: row };

@@ -1,5 +1,5 @@
 /**
- * WhatsApp / SMS match alerts through Twilio (CLAUDE.md, "WhatsApp / SMS alerts"), queued in Cloud
+ * WhatsApp / SMS match and booking alerts through Twilio (CLAUDE.md, "WhatsApp / SMS alerts"), queued in Cloud
  * Tasks and re-checked before sending (sendQueuedMessage). WhatsApp first, as an approved Content
  * template; SMS with the same text when the send is refused or Twilio reports it failed (status
  * callback → twilioWebhook). Contact Method switches are not consulted.
@@ -34,6 +34,14 @@ const KINDS = {
   reminder: {
     contentSid: 'HXf6d9a8495bfa72fc7108c57ef5eddd56',
     text: (v) => `Hi ${v[1]},\n\nYour ${v[2]} match with ${v[3]}: ${v[4]} in the ${v[5]} is yet to be played.\n\nReply U if you're unavailable to play or H if you're having difficulty fixing a time and court.\n\nThank You!`,
+  },
+  serviceRequest: {
+    contentSid: 'HXbf08821a0fbbf57b478f2ed2a6f3186c',
+    text: (v) => `Hi ${v[1]},\n\nYou have a new request from ${v[2]} for ${v[3]}. Contact them at ${v[4]}\n\nView the request in the provider dash here: https://www.racquetsandstrings.ca/profile?dash=provider to confirm or decline`,
+  },
+  bookingUpdate: {
+    contentSid: 'HX10aa15ba791cb52c04df8599ed26ecda',
+    text: (v) => `Your booking with ${v[1]} has been updated. Review the update here: https://www.racquetsandstrings.ca/profile?dash=player`,
   },
 };
 
@@ -92,16 +100,36 @@ async function variablesFor(kind, uid, m, ev) {
     : { 1: first, 2: stageOf(m), 3: oppName, 4: oppNumber, 5: title };
 }
 
+/**
+ * Booking variables for `uid`: bookingUpdate names the provider to the member and the member to a
+ * provider; serviceRequest (to the provider) gives the member's name, the offer and their number, else email.
+ */
+async function bookingVariables(kind, uid, b) {
+  if (kind === 'bookingUpdate' && uid !== b.uid) return { 1: b.user_name || 'a member' };
+  if (kind === 'bookingUpdate') {
+    const [p, u] = await Promise.all([db().doc(`providers/${b.provider_id}`).get(), db().doc(`users/${b.provider_id}`).get()]);
+    return { 1: (p.exists && p.data().name) || (u.exists && u.data().name) || 'your provider' };
+  }
+  const [user, member, s] = await Promise.all([
+    db().doc(`users/${uid}`).get(), db().doc(`contacts/${b.uid}`).get(), db().doc(`services/${b.service_id}`).get(),
+  ]);
+  const first = String(user.data()?.name || '').trim().split(/\s+/)[0] || 'there';
+  const c = member.exists ? member.data() : {};
+  const reach = c.phone || c.whatsapp_contact || c.email || 'see the provider dash';
+  return { 1: first, 2: b.user_name || 'a member', 3: (s.exists && s.data().offer) || 'your service', 4: reach };
+}
+
 async function sendSms(to, body) {
   await client().messages.create({ from: FROM, to, body });
   return 'sms';
 }
 
 /**
- * Sends `kind` to one player about match `m`. Returns 'whatsapp' | 'sms' | null (skipped).
+ * Sends `kind` to `uid`, its variables from `varsOf()`; `ref` ({ match } or { booking }) rides the
+ * status callback for the SMS fallback. Returns 'whatsapp' | 'sms' | null (skipped).
  * Never throws: a failed alert must not fail the trigger or callable that sent it.
  */
-async function sendMatchMessage(kind, uid, matchId, m, ev) {
+async function sendMessage(kind, uid, varsOf, ref) {
   if (!uid || isGuest(uid)) return null;
   try {
     const cSnap = await db().doc(`contacts/${uid}`).get();
@@ -109,11 +137,11 @@ async function sendMatchMessage(kind, uid, matchId, m, ev) {
     const { wa, sms } = numbersOf(c);
     if (!wa) return null;
     if (!deliverable()) { logger.info('twilio send skipped (not production)', { kind, uid }); return null; }
-    const vars = await variablesFor(kind, uid, m, ev);
+    const vars = await varsOf();
     const k = KINDS[kind];
     if (wa) {
       try {
-        const qs = new URLSearchParams({ fallback: sms ? 'sms' : 'none', kind, match: matchId, uid });
+        const qs = new URLSearchParams({ fallback: sms ? 'sms' : 'none', kind, ...ref, uid });
         await client().messages.create({
           from: `whatsapp:${FROM}`,
           to: `whatsapp:${wa}`,
@@ -134,6 +162,9 @@ async function sendMatchMessage(kind, uid, matchId, m, ev) {
   }
 }
 
+const sendMatchMessage = (kind, uid, matchId, m, ev) => sendMessage(kind, uid, () => variablesFor(kind, uid, m, ev), { match: matchId });
+const sendBookingMessage = (kind, uid, bookingId, b) => sendMessage(kind, uid, () => bookingVariables(kind, uid, b), { booking: bookingId });
+
 /** The next 8:00am in Toronto, as a Date (today's if it's before 8, else tomorrow's). */
 function next8am(now = new Date()) {
   const wall = (t) => {
@@ -151,24 +182,30 @@ function next8am(now = new Date()) {
 }
 
 /**
- * Queues `kind` for one player of match `m` (sendQueuedMessage sends it): a next-opponent message
- * decided between 8:00am and 4:00pm Toronto goes now; everything else waits for the next 8:00am.
+ * Queues `kind` for one player of match `m` (sendQueuedMessage sends it): a next-opponent or booking
+ * message decided between 8:00am and 4:00pm Toronto goes now; everything else waits for the next 8:00am.
  * Returns true when queued, false when the player has no reachable number. One task per
- * player, match, kind and morning, so a repeat before 8:00 is dropped.
+ * player, match (or booking), kind and morning, so a repeat before 8:00 is dropped.
  */
 async function queueMatchMessage(kind, uid, matchId, m) {
-  if (!uid || isGuest(uid)) return false;
+  const opponent = m.player_1_uid === uid ? m.player_2_uid : m.player_1_uid;
+  return enqueue(kind, uid, matchId, { kind, uid, matchId, opponent });
+}
+
+/** Queues a booking alert (serviceRequest to a provider, bookingUpdate to the member), on the same hours. */
+const queueBookingMessage = (kind, uid, bookingId) => enqueue(kind, uid, bookingId, { kind, uid, bookingId });
+
+async function enqueue(kind, uid, refId, data) {
+  if (!uid || isGuest(uid) || !KINDS[kind].contentSid) return false;
   const cSnap = await db().doc(`contacts/${uid}`).get();
   const c = cSnap.exists ? cSnap.data() : {};
   if (!numbersOf(c).wa) return false;
   if (!deliverable()) { logger.info('twilio queue skipped (not production)', { kind, uid }); return false; }
   const hour = torontoParts(new Date()).hour;
-  const at = kind === 'nextOpponent' && hour >= 8 && hour < 16 ? new Date() : next8am();
-  const opponent = m.player_1_uid === uid ? m.player_2_uid : m.player_1_uid;
-  const id = `${kind}-${matchId}-${uid}-${at.toISOString().slice(0, 10)}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 500);
+  const at = kind !== 'reminder' && hour >= 8 && hour < 16 ? new Date() : next8am();
+  const id = `${kind}-${refId}-${uid}-${at.toISOString().slice(0, 10)}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 500);
   try {
-    await getFunctions().taskQueue(`locations/${REGION}/functions/sendQueuedMessage`)
-      .enqueue({ kind, uid, matchId, opponent }, { scheduleTime: at, id });
+    await getFunctions().taskQueue(`locations/${REGION}/functions/sendQueuedMessage`).enqueue(data, { scheduleTime: at, id });
   } catch (e) {
     if (e.code !== 'functions/task-already-exists') throw e;
   }
@@ -176,9 +213,15 @@ async function queueMatchMessage(kind, uid, matchId, m) {
 }
 
 /** Status callback: a WhatsApp alert failed after it was accepted, so send its SMS version once. */
-async function smsFallback({ kind, match: matchId, uid }) {
-  if (!KINDS[kind] || !matchId || !uid) return;
+async function smsFallback({ kind, match: matchId, booking: bookingId, uid }) {
+  if (!KINDS[kind] || !(matchId || bookingId) || !uid) return;
   try {
+    if (bookingId) {
+      const [bSnap, cSnap] = await Promise.all([db().doc(`bookings/${bookingId}`).get(), db().doc(`contacts/${uid}`).get()]);
+      const to = numbersOf(cSnap.exists ? cSnap.data() : {}).sms;
+      if (bSnap.exists && to) await sendSms(to, KINDS[kind].text(await bookingVariables(kind, uid, bSnap.data())));
+      return;
+    }
     const mSnap = await db().doc(`matches/${matchId}`).get();
     if (!mSnap.exists) return;
     const m = mSnap.data();
@@ -211,5 +254,5 @@ async function memberByNumber(from) {
 }
 
 module.exports = {
-  twilioSecrets, authToken, sendMatchMessage, queueMatchMessage, next8am, smsFallback, signedByTwilio, memberByNumber, stageOf,
+  twilioSecrets, authToken, sendMatchMessage, queueMatchMessage, sendBookingMessage, queueBookingMessage, next8am, smsFallback, signedByTwilio, memberByNumber, stageOf,
 };

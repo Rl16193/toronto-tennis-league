@@ -51,6 +51,7 @@ const EMAIL_REPLY_TO = 'events@racquetsandstrings.ca';
 // Instagram URL) from the frontend's copy.
 const SITE = 'https://www.racquetsandstrings.ca';
 const INSTAGRAM = 'https://www.instagram.com/racqnstringstoronto';
+// Not mirrored in src/: members get it from the whatsappInvite callable.
 const WHATSAPP = 'https://chat.whatsapp.com/Bh7OVww9e08GP4TuoFF5NX';
 const FAQ = 'https://docs.google.com/document/d/17lyP5f62iuXRIiwDtrcn4EZo6vnx0jbr87kxdkEIzYY/edit?tab=t.0';
 

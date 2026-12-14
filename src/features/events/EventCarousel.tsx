@@ -89,7 +89,7 @@ export const EventCarousel: React.FC<{
 
           {/* Position, as text rather than dots — dots stop being countable past about six, and
               this list has no fixed length. */}
-          <span className="text-xs font-bold uppercase tracking-widest text-fg/70 tabular-nums" aria-live="polite">
+          <span className="text-xs font-bold text-fg/70 tabular-nums" aria-live="polite">
             {index + 1} of {count}
           </span>
 

@@ -24,7 +24,7 @@ export const RankMove: React.FC<{ t?: 'up' | 'down' | 'flat'; move?: number }> =
 // which is white in dark theme and dark green in light, from the --color-fg token.
 export const SourceLetter: React.FC<{ source: 'tournament' | 'challenge' | 'rally' }> = ({ source }) => (
   <span
-    className={`text-xs font-black ${source === 'rally' ? 'text-fg' : 'text-clay'}`}
+    className={`text-xs font-black ${source === 'rally' ? 'text-fg' : 'text-fg'}`}
     aria-label={source === 'tournament' ? 'Tournament' : source === 'challenge' ? 'Challenge' : 'Rally'}
   >
     {source === 'tournament' ? 'T' : source === 'challenge' ? 'C' : 'R'}
@@ -104,9 +104,9 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           <p className="text-fg font-semibold text-sm truncate">
             {nameBadge ? <span className="mr-1.5">{nameBadge}</span> : null}
             {nameHref
-              ? <Link to={nameHref} className="hover:text-clay transition-colors">{name}</Link>
+              ? <Link to={nameHref} className="hover:underline transition-colors">{name}</Link>
               : name}
-            {isYou ? <span className="ml-1 text-clay text-xs">(you)</span> : null}
+            {isYou ? <span className="ml-1 text-fg text-xs">(you)</span> : null}
           </p>
           {subtitle ? <p className="text-fg/70 text-xs">{subtitle}</p> : null}
           {pills ? <div className="flex items-center gap-1.5 flex-wrap mt-1">{pills}</div> : null}

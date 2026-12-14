@@ -14,7 +14,7 @@
     "lint": "tsc --noEmit",
     "test:rules": "node scripts/run-emulator-tests.mjs \"tests/rules/firestore.rules.test.mjs tests/rules/storage.rules.test.mjs\"",
     "emulators": "firebase emulators:start --project demo-ttl",
-    "test:functions": "node scripts/run-emulator-tests.mjs \"functions/test/scoring.test.js functions/test/participantSeat.test.js functions/test/bookings.test.js functions/test/deleteAccount.test.js functions/test/connections.test.js functions/test/twilio.test.js functions/test/zoneMoves.test.js functions/test/moderation.test.js functions/test/claims.test.js\""
+    "test:functions": "node scripts/run-emulator-tests.mjs \"functions/test/scoring.test.js functions/test/participantSeat.test.js functions/test/courtActivity.test.js functions/test/bookings.test.js functions/test/deleteAccount.test.js functions/test/connections.test.js functions/test/twilio.test.js functions/test/zoneMoves.test.js functions/test/moderation.test.js functions/test/claims.test.js\""
   },
   "dependencies": {
     "@fontsource/josefin-sans": "^5.3.0",
@@ -28,11 +28,11 @@
     "firebase": "^12.17.1",
     "lucide-react": "^0.546.0",
     "mailcheck": "^1.1.1",
-    "maplibre-gl": "^5.24.0",
+    "maplibre-gl": "^6.19.0",
     "motion": "^12.38.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-map-gl": "^8.1.1",
+    "react-map-gl": "^8.1.3",
     "react-router-dom": "^7.14.0",
     "tailwind-merge": "^3.5.0",
     "vite": "^6.2.0"

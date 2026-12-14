@@ -144,7 +144,8 @@ exports.onCourtVisitAwardPoints = onDocumentCreated(
   { document: 'courts/{id}', region: REGION },
   async (event) => {
     const v = event.data?.data();
-    if (!v?.uid || v.uid === NOT_A_MEMBER) return;
+    // Only roster courts pay: a made-up court_key would otherwise count as a new court.
+    if (!v?.uid || v.uid === NOT_A_MEMBER || !zoneOfCourt(v.court_key)) return;
     if (v.category === 'visit') {
       const earlier = await db().collection('courts').where('uid', '==', v.uid).where('court_key', '==', v.court_key)
         .where('category', '==', 'visit').limit(2).get();
@@ -158,7 +159,17 @@ exports.onCourtVisitAwardPoints = onDocumentCreated(
       ).catch((e) => logger.error('court_coverage update failed', e));
     } else if (v.category === 'report') {
       const field = { waiting_board: 'boardPhotos', queue: 'queueUpdates', condition: 'suggestions' }[v.sub_category];
-      if (field) await bump(v.uid, v.user_name || '', field);
+      if (!field) return;
+      // One paid report per member, court and kind each Toronto day; later ones are kept, unpaid.
+      const { day } = torontoParts(v.created_at);
+      const same = await db().collection('courts').where('uid', '==', v.uid).where('court_key', '==', v.court_key)
+        .where('sub_category', '==', v.sub_category).get();
+      const ms = (x) => (x && x.toMillis ? x.toMillis() : 0);
+      const first = same.docs.map((d) => ({ id: d.id, at: ms(d.data().created_at), r: d.data() }))
+        .filter((d) => d.r.category === 'report' && torontoParts(d.r.created_at).day === day)
+        .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))[0];
+      if (first && first.id !== event.params.id) return;
+      await bump(v.uid, v.user_name || '', field);
     }
   },
 );

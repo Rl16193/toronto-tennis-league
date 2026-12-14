@@ -78,7 +78,14 @@ export const isGroupLesson = (x: { sub_category?: string }) => x.sub_category ==
 
 /** A price as "$40" or "$37.50"; '—' when there is none. */
 export const money = (n: number | null | undefined) =>
-  typeof n === 'number' ? `${n % 1 === 0 ? n : n.toFixed(2)}` : '—';
+  typeof n === 'number' ? `$${n % 1 === 0 ? n : n.toFixed(2)}` : '—';
+
+/** A provider's completed-jobs pill (`providers.jobs_completed`); '' at 0, so no pill shows. */
+export const jobsLabel = (n: number | undefined, coach: boolean) =>
+  !n ? '' : coach ? `Coached ${n} Member${n === 1 ? '' : 's'}` : `${n} Job${n === 1 ? '' : 's'} Completed`;
+
+/** The pill itself, the same green as the court map's player count. */
+export const JOBS_PILL_CLS = 'inline-block rounded-full px-2 py-0.5 text-xs font-semibold bg-badge-win/15 text-badge-win';
 
 // ─── Bookings ───────────────────────────────────────────────────────────────────────────────
 

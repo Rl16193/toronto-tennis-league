@@ -6,7 +6,8 @@ import {
   UserPlus, CalendarPlus, MessageCircle, Handshake, ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { CONTACT_EMAIL, InstagramLink, PRIVACY_EFFECTIVE, WHATSAPP_URL } from '../components/FooterElements';
+import { CONTACT_EMAIL, InstagramLink, PRIVACY_EFFECTIVE } from '../components/FooterElements';
+import { useWhatsAppInvite } from '../features/tasks/useTasks';
 
 
 const PageWrapper: React.FC<{ title?: string; icon?: any; boxed?: boolean; children: React.ReactNode }> = ({ title, icon: Icon, boxed = true, children }) => {
@@ -47,7 +48,7 @@ const PageWrapper: React.FC<{ title?: string; icon?: any; boxed?: boolean; child
         )}
 
         <div className="flex items-center justify-center gap-6 text-sm font-semibold">
-          <Link to={user ? '/profile' : '/login'} className="text-fg/70 hover:text-clay transition-colors">Profile</Link>
+          <Link to={user ? '/profile' : '/login'} className="text-fg/70 hover:underline transition-colors">Profile</Link>
           <span className="text-fg/70">·</span>
           <InstagramLink className="text-fg/70" />
         </div>
@@ -56,10 +57,10 @@ const PageWrapper: React.FC<{ title?: string; icon?: any; boxed?: boolean; child
   );
 };
 
-const HOW_IT_WORKS: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string; href?: string }[] = [
+const HOW_IT_WORKS: { icon: React.ComponentType<{ className?: string }>; title: string; desc: string; whatsapp?: true }[] = [
   { icon: UserPlus, title: 'Create your profile', desc: 'Tell us your skill level, preferred courts and availability.' },
   { icon: CalendarPlus, title: 'Join an event', desc: 'Pick a league or event that fits your level and schedule.' },
-  { icon: MessageCircle, title: 'Join the WhatsApp community', desc: 'Stay in the loop and find hitting partners.', href: WHATSAPP_URL },
+  { icon: MessageCircle, title: 'Join the WhatsApp community', desc: 'Stay in the loop and find hitting partners.', whatsapp: true },
   { icon: Handshake, title: 'Connect & schedule', desc: 'Meet other members and arrange your matches.' },
 ];
 
@@ -95,7 +96,7 @@ const ABOUT_TABS = [
 export const HowItWorks: React.FC = () => <Navigate to="/about" replace />;
 
 export const About: React.FC = () => {
-  const { user } = useAuth();
+  const whatsappUrl = useWhatsAppInvite();
   const [activeTab, setActiveTab] = React.useState(ABOUT_TABS[0].id);
   React.useEffect(() => { document.title = 'About Us · Racquets & Strings'; }, []);
   const tab = ABOUT_TABS.find((t) => t.id === activeTab)!;
@@ -150,10 +151,9 @@ export const About: React.FC = () => {
                 </>
               );
               const cls = 'p-5 rounded-2xl bg-fg/5 h-full block';
-              // Members-only links (e.g. WhatsApp community) render as a plain, non-clickable
-              // card for logged-out visitors — no link is exposed until they're signed in.
-              return step.href && user ? (
-                <a key={i} href={step.href} target="_blank" rel="noopener noreferrer" className={`${cls} hover:border-clay/30 transition-colors`}>
+              // The WhatsApp invite is fetched for members only, so visitors get a plain card.
+              return step.whatsapp && whatsappUrl ? (
+                <a key={i} href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={`${cls} hover:border-clay/30 transition-colors`}>
                   {inner}
                 </a>
               ) : (
@@ -375,14 +375,14 @@ export const Contact: React.FC = () => (
       </section>
       <section className="grid grid-cols-1 gap-4">
         <div className="rounded-2xl bg-fg/5 p-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mb-2">Email</p>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="text-clay font-bold hover:underline break-all">
+          <p className="text-xs font-bold text-fg/70 mb-2">Email</p>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-fg font-bold hover:underline break-all">
             {CONTACT_EMAIL}
           </a>
         </div>
         <div className="rounded-2xl bg-fg/5 p-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mb-2">Instagram</p>
-          <InstagramLink className="text-clay font-bold" />
+          <p className="text-xs font-bold text-fg/70 mb-2">Instagram</p>
+          <InstagramLink className="text-fg font-bold" />
         </div>
       </section>
     </div>

@@ -194,7 +194,7 @@ export const StatsStrip: React.FC<{ stats: { value: string | null; label: string
         {s.value === null
           ? <span className="h-6 w-12 rounded-full bg-fg/10 animate-pulse" aria-hidden="true" />
           : <span className="text-2xl font-black text-fg leading-none">{s.value}</span>}
-        <span className="text-xs font-bold uppercase tracking-widest text-fg/70">{s.label}</span>
+        <span className="text-xs font-bold text-fg/70">{s.label}</span>
       </MotionLink>
     ))}
   </div>
@@ -218,7 +218,7 @@ const eventDateChip = (event: TennisEvent) => {
   return date.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
 };
 
-const typeChipCls = 'px-2 py-0.5 rounded-2xl text-xs font-bold uppercase tracking-widest';
+const typeChipCls = 'px-2 py-0.5 rounded-2xl text-xs font-bold';
 
 /**
  * The same card as the Events page, minus the two things a 240px column in a sideways scroll has
@@ -249,13 +249,13 @@ const UpcomingEventCard: React.FC<{ event: TennisEvent }> = ({ event }) => {
             className="w-full aspect-video object-cover object-center"
           />
           {/* Opaque backing, because a poster is busy and a chip with no fill vanishes into it. */}
-          <span className={`absolute top-2 left-2 ${typeChipCls} bg-tennis-dark/85 text-clay backdrop-blur-sm`}>
+          <span className={`absolute top-2 left-2 ${typeChipCls} bg-tennis-dark/85 text-white backdrop-blur-sm`}>
             {typeLabel}
           </span>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2 mt-3 mx-3">
-          <span className={`${typeChipCls} bg-clay/10 border border-clay/20 text-clay`}>{typeLabel}</span>
+          <span className={`${typeChipCls} bg-clay/10 border border-clay/20 text-fg`}>{typeLabel}</span>
         </div>
       )}
 
@@ -305,7 +305,7 @@ export const UpcomingEventsStrip: React.FC<{ events: TennisEvent[] }> = ({ event
       <div className="flex justify-center mt-3">
         <Link
           to="/events"
-          className="text-xs font-bold uppercase tracking-widest text-fg/70 hover:text-clay transition-colors
+          className="text-xs font-bold text-fg/70 hover:underline transition-colors
                      rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
         >
           See all events
@@ -355,7 +355,7 @@ export const SupportBand: React.FC<{ onVolunteer: () => void }> = ({ onVolunteer
         tagline's weight, so the two read as one voice. It is the one heading on this page that
         isn't text-fg. `text-balance` decides only how it breaks on a phone, where it has to. */}
     <div className="relative max-w-md mx-auto text-center">
-      <h2 id="support-heading" className="text-2xl font-black text-clay tracking-tight text-balance">
+      <h2 id="support-heading" className="text-2xl font-black text-fg tracking-tight text-balance">
         Join our movement to make tennis more accessible.
       </h2>
       <p className="mt-3 text-sm text-fg/70">

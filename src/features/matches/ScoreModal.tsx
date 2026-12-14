@@ -104,11 +104,11 @@ export const ScoreModal: React.FC<Props> = ({ matchInfo, scoreForm, onChange, on
     <Sheet onClose={onClose} maxWidthClassName="max-w-xl">
       <form onSubmit={handleSubmit} className="p-6">
         <div className="text-center mb-4 pr-10">
-          <p className="text-xs uppercase tracking-widest text-clay font-black mb-2">{winnerLocked ? 'Edit Score' : 'Submit Score'}</p>
+          <p className="text-xs text-fg font-black mb-2">{winnerLocked ? 'Edit Score' : 'Submit Score'}</p>
           <h2 className="text-2xl font-black text-fg">{matchInfo.title}</h2>
         </div>
 
-        <div className="flex items-center gap-2 mb-5 px-3 py-2.5 text-sm text-clay">
+        <div className="flex items-center gap-2 mb-5 px-3 py-2.5 text-sm text-fg">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {note ?? (isCreatorSubmit
             ? 'Entering score as event organizer. This will be accepted immediately.'
@@ -116,7 +116,7 @@ export const ScoreModal: React.FC<Props> = ({ matchInfo, scoreForm, onChange, on
         </div>
 
         {/* Winner — two large tap-cards. A no-show has no winner, so they switch off. */}
-        <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mb-2">
+        <p className="text-xs font-bold text-fg/70 mb-2">
           Winner{winnerLocked ? ' · stays as recorded' : rallyDraw ? ' · none, the sets are level' : ''}
         </p>
         {/* A correction keeps the recorded winner, so the cards show it but take no input. */}
@@ -155,7 +155,7 @@ export const ScoreModal: React.FC<Props> = ({ matchInfo, scoreForm, onChange, on
 
         {/* Select Court — same search dropdown as the rest of the site (PhotoSubmitModal, Signup). */}
         <div className="space-y-1.5 relative mb-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Court</p>
+          <p className="text-xs font-bold text-fg/70">Court</p>
           <input
             type="text"
             placeholder="Search courts…"

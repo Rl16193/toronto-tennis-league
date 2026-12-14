@@ -19,6 +19,7 @@ import { getFavouritePlayerSuggestions, useFavouritePlayerOptions } from '../fav
 import { BadgePicker } from '../../tasks/BadgePicker';
 import { BADGE_PILL_CLASS } from '../../tasks/badges';
 import { providerTags } from '../../../utils/eventTypes';
+import { JOBS_PILL_CLS, jobsLabel } from '../../services/types';
 import type { Counters, TaskProgress } from '../../tasks/useTasks';
 import { ContactMethod } from '../../../types';
 import { phoneAsWhatsapp } from '../services/profileService';
@@ -63,7 +64,7 @@ const SectionHeader: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, label, editing, onEdit, onCancel, action }) => (
   <div className="flex items-center justify-between gap-3">
-    <span className="text-xs font-bold text-fg/70 uppercase tracking-widest flex items-center gap-1.5 min-w-0">{icon}{label}</span>
+    <span className="text-xs font-bold text-fg/70 flex items-center gap-1.5 min-w-0">{icon}{label}</span>
     <div className="flex items-center gap-3 shrink-0">
       {action}
       <button
@@ -108,7 +109,7 @@ export const ZonePickerSheet: React.FC<{
               } ${saving ? 'opacity-50' : ''}`}
             >
               <span className="text-sm font-bold text-fg truncate">{z}</span>
-              {isCurrent && <span className="text-xs font-bold text-clay shrink-0">Current</span>}
+              {isCurrent && <span className="text-xs font-bold text-fg shrink-0">Current</span>}
             </button>
           );
         })}
@@ -126,7 +127,7 @@ const ContactMethodToggle: React.FC<{
   onChange: (on: boolean) => void;
 }> = ({ label, on, disabled, onChange }) => (
   <label className={`flex items-center gap-2 select-none ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
-    <span className="text-xs font-bold uppercase tracking-widest text-fg/70 whitespace-nowrap">
+    <span className="text-xs font-bold text-fg/70 whitespace-nowrap">
       Contact Method: {label}
     </span>
     <span className="relative inline-flex items-center shrink-0">
@@ -271,6 +272,9 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
               <Button size="sm" onClick={() => save(() => actions.updateName(nameDraft))} isLoading={updateLoading}><Check className="w-4 h-4" /></Button>
             </div>
           ) : <p className="text-lg font-bold text-fg mt-0.5">{user.name || '—'}</p>}
+          {editing !== 'name' && profile.jobsCompleted > 0 && (
+            <span className={`${JOBS_PILL_CLS} mt-1`}>{jobsLabel(profile.jobsCompleted, profile.roles.includes('coach'))}</span>
+          )}
         </div>
 
         {/* Phone */}
@@ -388,7 +392,7 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
 
         {/* Badges */}
         <div className="py-3">
-          <span className="text-xs font-bold text-fg/70 uppercase tracking-widest flex items-center gap-1.5">
+          <span className="text-xs font-bold text-fg/70 flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-clay" />Badges
           </span>
           {/* Skill tag and badges share one row — badges use the same pill so the whole line
@@ -429,13 +433,13 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
             exist; the picker is a sheet, not a dropdown. */}
         <div className="py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-bold text-fg/70 uppercase tracking-widest flex items-center gap-1.5 min-w-0">
+            <span className="text-xs font-bold text-fg/70 flex items-center gap-1.5 min-w-0">
               <MapPin className="w-3.5 h-3.5 text-clay" />Zone
             </span>
             <button
               type="button"
               onClick={() => setShowZoneSheet(true)}
-              className="text-xs font-semibold text-clay hover:text-clay/80 transition-colors shrink-0"
+              className="text-xs font-semibold text-fg hover:text-fg/70 transition-colors shrink-0"
             >
               Change
             </button>
@@ -515,7 +519,7 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
                 <button
                   type="button"
                   onClick={() => addFavourite(favInput)}
-                  className="text-xs font-bold text-clay hover:underline"
+                  className="text-xs font-bold text-fg hover:underline"
                 >
                   Add “{favInput.trim()}”
                 </button>
@@ -536,7 +540,7 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
             received/accepted, weekly incomplete-matches digest). Instant toggle, no draft/save. */}
         <div className="py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Email Notifications</p>
+            <p className="text-xs font-bold text-fg/70">Email notifications</p>
             <p className="text-xs text-fg/70 mt-0.5">Challenge/rally updates and your weekly incomplete-matches reminder.</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -557,13 +561,13 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
           "email and WhatsApp" is expressible. */}
       <div className="pt-4 mt-1 border-t border-fg/5">
         <div className="flex items-center justify-between gap-3 mb-2">
-          <span className="text-xs font-bold text-fg/70 uppercase tracking-widest">Email</span>
+          <span className="text-xs font-bold text-fg/70">Email</span>
           {methodToggle('email', 'Email', !!contacts.email?.trim())}
         </div>
         <p className="text-sm text-fg mb-2 break-all">{contacts.email || '—'}</p>
         {editing === 'email' ? (
           <div className="space-y-2">
-            <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Change Email Address</p>
+            <p className="text-xs font-bold text-fg/70">Change email address</p>
             {emailSent ? (
               <div className="space-y-2">
                 <p className="text-sm text-fg/70">Verification sent to <span className="text-fg">{emailDraft}</span>. Confirm it, then refresh.</p>
@@ -584,7 +588,7 @@ export const ProfileInfo: React.FC<Props> = ({ actions, updateLoading, message, 
             )}
           </div>
         ) : (
-          <button type="button" onClick={() => open('email')} className="text-xs font-semibold text-clay hover:text-clay/80 transition-colors">Change email address</button>
+          <button type="button" onClick={() => open('email')} className="text-xs font-semibold text-fg hover:text-fg/70 transition-colors">Change email address</button>
         )}
       </div>
 

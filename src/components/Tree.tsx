@@ -120,10 +120,10 @@ export const TreeRow: React.FC<{
               style={{ width: `${pct}%` }}
             />
           </span>
-          <span className={`shrink-0 text-xs tabular-nums ${active ? 'text-clay/70' : 'text-fg/70'}`}>{fill.count}/{fill.size}</span>
+          <span className={`shrink-0 text-xs tabular-nums ${active ? 'text-fg/70' : 'text-fg/70'}`}>{fill.count}/{fill.size}</span>
         </span>
       ) : right ? (
-        <span className={`shrink-0 flex items-center gap-1.5 text-xs tabular-nums ${active ? 'text-clay/70' : 'text-fg/70'}`}>
+        <span className={`shrink-0 flex items-center gap-1.5 text-xs tabular-nums ${active ? 'text-fg/70' : 'text-fg/70'}`}>
           {right}
           {dot && <span className="w-1.5 h-1.5 rounded-full bg-clay" aria-hidden="true" />}
         </span>
@@ -131,7 +131,7 @@ export const TreeRow: React.FC<{
     </>
   );
 
-  const activeClass = active ? 'bg-white text-clay' : '';
+  const activeClass = active ? 'bg-white text-ink' : '';
   if (!onClick) return <div className={`${shared} ${activeClass}`}>{body}</div>;
   return (
     <button

@@ -49,7 +49,7 @@ export const RemindButton: React.FC<{ match: TournamentMatch; className?: string
       disabled={state === 'sending'}
       aria-label={label}
       title={label}
-      className={`shrink-0 inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-2 rounded-2xl text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay ${state === 'confirm' ? 'text-clay bg-clay/10' : 'text-fg/70 hover:text-clay'} ${state === 'sending' ? 'opacity-50' : ''} ${className}`}
+      className={`shrink-0 inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-2 rounded-2xl text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay ${state === 'confirm' ? 'text-fg bg-clay/10' : 'text-fg/70 hover:underline'} ${state === 'sending' ? 'opacity-50' : ''} ${className}`}
     >
       {state === 'done' ? <><Check className="w-4 h-4" aria-hidden />{note}</> : <><Send className="w-4 h-4" aria-hidden />{state === 'confirm' ? 'Send?' : ''}</>}
     </button>
@@ -72,7 +72,7 @@ export const PlayerName: React.FC<{ uid?: string; name: string }> = ({ uid, name
         tabIndex={0}
         onClick={go}
         onKeyDown={(e) => { if (e.key === 'Enter') go(e); }}
-        className="cursor-pointer underline decoration-fg/30 underline-offset-2 hover:text-clay focus-visible:outline-2 focus-visible:outline-clay"
+        className="cursor-pointer underline decoration-fg/30 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-clay"
       >
         {label}
       </span>
@@ -99,9 +99,9 @@ const VARIANTS = {
     lastRowBorder: true,
     check: false,
     score: 'border-t border-fg/10 px-2 py-0.5 text-xs text-fg/70 font-mono tracking-wide',
-    winner: 'border-t border-fg/10 px-2 py-1 text-xs font-black text-clay',
-    creatorBtn: 'w-full border-t border-fg/10 px-2 py-1 text-xs text-fg/70 hover:text-clay transition-colors text-center leading-tight',
-    playerBtn: 'w-full border-t border-fg/10 px-2 py-1 text-xs text-fg/70 hover:text-clay transition-colors text-center leading-tight',
+    winner: 'border-t border-fg/10 px-2 py-1 text-xs font-black text-fg',
+    creatorBtn: 'w-full border-t border-fg/10 px-2 py-1 text-xs text-fg/70 hover:underline transition-colors text-center leading-tight',
+    playerBtn: 'w-full border-t border-fg/10 px-2 py-1 text-xs text-fg/70 hover:underline transition-colors text-center leading-tight',
   },
   // Mobile: roomier, with 44px touch targets.
   stack: {
@@ -111,9 +111,9 @@ const VARIANTS = {
     lastRowBorder: false,
     check: true,
     score: 'border-t border-fg/10 px-3 py-1 text-xs text-fg/70 font-mono tracking-wide',
-    winner: 'border-t border-fg/10 px-3 py-1.5 text-xs font-black text-clay',
-    creatorBtn: 'w-full border-t border-fg/10 px-3 py-2 text-xs font-bold text-fg/70 hover:text-clay transition-colors text-center bg-fg/5',
-    playerBtn: 'w-full border-t border-fg/10 px-3 py-2 text-xs font-bold text-clay transition-colors text-center bg-clay/10',
+    winner: 'border-t border-fg/10 px-3 py-1.5 text-xs font-black text-fg',
+    creatorBtn: 'w-full border-t border-fg/10 px-3 py-2 text-xs font-bold text-fg/70 hover:underline transition-colors text-center bg-fg/5',
+    playerBtn: 'w-full border-t border-fg/10 px-3 py-2 text-xs font-bold text-fg transition-colors text-center bg-clay/10',
   },
 } as const;
 
@@ -215,7 +215,7 @@ export const MatchCard: React.FC<Props> = ({
             onRemovePlayer={onRemovePlayer}
           />
         ) : (
-          <div key={slot} className={`${v.row} ${border} ${isWinner ? 'text-clay' : 'text-fg'}`}>
+          <div key={slot} className={`${v.row} ${border} ${isWinner ? 'text-fg' : 'text-fg'}`}>
             <span className="truncate">{formatPlayerName(name) ? <PlayerName uid={uid} name={name} /> : ' '}</span>
             {v.check && isWinner && <Check className="ml-auto size-3.5 shrink-0" aria-label="Winner" />}
           </div>

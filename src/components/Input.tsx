@@ -18,7 +18,7 @@ export const field =
 export const fieldLabelCls = 'block text-sm font-medium text-fg';
 
 /** Table and stat-tile recipes: the leaderboard, group cards and dashes all read from these. */
-export const tableHeadCls = 'text-xs font-bold uppercase tracking-widest text-fg/70';
+export const tableHeadCls = 'text-xs font-semibold text-fg/70';
 export const statTileCls = 'min-w-0 rounded-2xl bg-fg/5 py-2 flex flex-col items-center justify-center text-center';
 export const numCls = 'font-black tabular-nums text-fg';
 
@@ -38,7 +38,7 @@ export const Input: React.FC<InputProps> = ({
       {label && (
         <label htmlFor={inputId} className={fieldLabelCls}>
           {label}
-          {required && <span className="text-clay ml-0.5">*</span>}
+          {required && <span className="text-fg/70 ml-0.5">*</span>}
         </label>
       )}
       <input

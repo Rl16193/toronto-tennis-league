@@ -128,7 +128,7 @@ exports.onQueueReportHourlyBonus = onDocumentCreated(
   { document: 'courts/{id}', region: REGION },
   async (event) => {
     const r = event.data?.data();
-    if (!r || r.category !== 'report' || r.sub_category !== 'queue' || !r.court_key) return;
+    if (!r || r.category !== 'report' || r.sub_category !== 'queue' || !zoneOfCourt(r.court_key)) return;
     const { day } = torontoParts(r.created_at);
     const snap = await db().collection('courts').where('court_key', '==', r.court_key).where('sub_category', '==', 'queue').get();
     const hours = new Set();
@@ -159,7 +159,7 @@ exports.onCourtVisitPioneer = onDocumentCreated(
   { document: 'courts/{id}', region: REGION },
   async (event) => {
     const v = event.data?.data();
-    if (!v?.uid || v.uid === NOT_A_MEMBER || v.category !== 'visit' || !v.court_key) return;
+    if (!v?.uid || v.uid === NOT_A_MEMBER || v.category !== 'visit' || !zoneOfCourt(v.court_key)) return;
     const earlier = await db().collection('courts').where('court_key', '==', v.court_key).where('category', '==', 'visit').limit(2).get();
     if (earlier.docs.some((d) => d.id !== event.params.id)) return;
     await payGroupAward(`pioneer_${v.court_key}`, {
@@ -173,7 +173,7 @@ exports.onBoardApprovedGroupBonus = onDocumentCreated(
   { document: 'courts/{id}', region: REGION },
   async (event) => {
     const r = event.data?.data() || {};
-    if (r.category !== 'report' || r.sub_category !== 'waiting_board' || !r.court_key || !r.uid || r.uid === NOT_A_MEMBER) return;
+    if (r.category !== 'report' || r.sub_category !== 'waiting_board' || !zoneOfCourt(r.court_key) || !r.uid || r.uid === NOT_A_MEMBER) return;
     await payGroupAward(`board_new_${r.court_key}`, {
       category: 'board_new', pointsEach: BOARD_NEW_POINTS, recipients: [{ uid: r.uid, name: r.user_name || '' }],
     });
@@ -215,7 +215,7 @@ exports.onCourtActivityZoneSweep = onDocumentCreated(
   async (event) => {
     const a = event.data?.data();
     if (!a?.court_key || !['visit', 'report'].includes(a.category)) return;
-    const zone = zoneOfCourt(a.court_key) || a.zone;
+    const zone = zoneOfCourt(a.court_key); // roster courts only: an unknown key covers nothing
     if (zone && courtsInZone(zone).length) {
       const result = await advanceSweep(db().doc(`site_stats/zone_sweep_${slug(zone)}`), courtsInZone(zone), a, { zone, total_courts: courtsInZone(zone).length });
       if (result.complete) {

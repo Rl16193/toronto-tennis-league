@@ -6,7 +6,8 @@
  *    status change or delete — set, never incremented, so re-joining can't double-count.
  * 1. Nobody is seated here. A player who joins after a draw is generated, knockout or round robin,
  *    waits in Unplaced Players until an organizer seats them (CLAUDE.md "Placement is manual").
- * 2. Doubles with a member partner: the partner gets their own registration (pointing back).
+ * 2. Doubles with a member partner: the partner gets their own row (pointing back) as 'invited';
+ *    it counts once they accept. A decline takes them off the captain's row.
  * 3. Doubles with no partner: the partner pool (connections to others looking in that division).
  *    Steps 2 and 3 also run when partner_uid changes after joining (a teammate named later).
  * 4. A member who withdraws themselves: the event's organizers are alerted.
@@ -18,7 +19,7 @@ const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 
 const { REGION } = require('./lib/constants');
-const { registerMemberPartner, joinPartnerPool } = require('./lib/participantSeat');
+const { registerMemberPartner, partnerDeclined, joinPartnerPool } = require('./lib/participantSeat');
 const { recountEntries } = require('./lib/scoring');
 const { linkPlayers } = require('./connections');
 const { notify } = require('./lib/notify');
@@ -59,6 +60,9 @@ exports.onParticipantSeat = onDocumentWritten(
     if (created || statusChanged || !after) await safely('entry recount', id, () => recountEntries(admin.firestore(), p.uid));
     if (statusChanged && before.status === 'active' && after.status === 'withdrawn' && after.withdrawn_by === after.uid) {
       await safely('withdrawal alert', id, () => alertSelfWithdrawal(after));
+    }
+    if (statusChanged && before.status === 'invited' && after.status === 'withdrawn') {
+      await safely('partner declined', id, () => partnerDeclined(after));
     }
     const partnerChanged = !!before && !!after && (before.partner_uid || '') !== (after.partner_uid || '');
     if (!after || after.status !== 'active' || !(created || statusChanged || partnerChanged)) return;

@@ -148,7 +148,7 @@ export const Leagues: React.FC = () => {
                       transition={{ duration: 0.2, ease: 'easeInOut' }}
                       className="overflow-hidden"
                     >
-                      <p className="pl-9 pr-3 pb-2 pt-1 text-xs text-clay">{challengeMessage.text}</p>
+                      <p className="pl-9 pr-3 pb-2 pt-1 text-xs text-fg">{challengeMessage.text}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -176,7 +176,7 @@ export const Leagues: React.FC = () => {
           <div className="text-center py-16">
             <p className="text-xl font-bold text-fg">No RS Points yet</p>
             <p className="text-fg/70 mt-1 text-sm">
-              Complete tasks in the <Link to="/tasks" className="text-clay font-semibold">Tasks</Link> tab to earn points.
+              Complete tasks in the <Link to="/tasks" className="text-fg font-semibold">Tasks</Link> tab to earn points.
             </p>
           </div>
         ) : (

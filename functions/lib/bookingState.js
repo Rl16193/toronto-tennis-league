@@ -11,9 +11,11 @@
  * Group lessons (sub_category group) skip start: the coach seats New bookings in a group.
  */
 const { HttpsError } = require('firebase-functions/v2/https');
+const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 const { Timestamp } = require('firebase-admin/firestore');
 const { notify } = require('./notify');
+const { queueBookingMessage } = require('./twilio');
 
 const db = () => admin.firestore();
 
@@ -124,8 +126,8 @@ async function labelsFor(booking) {
   return { offer, provider };
 }
 
-/** Tells the provider's accounts about a new booking, with the member as the contact on the alert. */
-async function notifyNewBooking(providerUids, booking) {
+/** Tells the provider's accounts about a new booking (in-app, and WhatsApp/SMS), the member as the contact. */
+async function notifyNewBooking(providerUids, booking, bookingId) {
   const coaching = booking.category === 'coaching';
   const { offer } = await labelsFor(booking);
   await notify(providerUids, {
@@ -136,7 +138,13 @@ async function notifyNewBooking(providerUids, booking) {
     counterpart_uid: booking.uid,
     counterpart_name: booking.user_name,
   });
+  await Promise.all(providerUids.map((p) => queueBookingMessage('serviceRequest', p, bookingId)
+    .catch((e) => logger.error('booking message not queued', { bookingId, p, message: e.message }))));
 }
+
+/** The WhatsApp/SMS "your booking has been updated", to the member unless `to` names a provider; never fails the step. */
+const textMember = (booking, bookingId, to = booking.uid) => queueBookingMessage('bookingUpdate', to, bookingId)
+  .catch((e) => logger.error('booking update not queued', { bookingId, message: e.message }));
 
 module.exports = {
   OPEN_BOOKING_STATUSES,
@@ -149,4 +157,5 @@ module.exports = {
   cancelInTx,
   labelsFor,
   notifyNewBooking,
+  textMember,
 };

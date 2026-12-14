@@ -1,22 +1,14 @@
 /**
- * Account callables: the signup-time email lookup, and deleteAccount (at the bottom).
+ * Account callables: deleteAccount, whatsappInvite. The signup email lookup (checkSignupEmail) was removed:
+ * a taken address is caught by Auth at account creation (CLAUDE.md, security review 2026-11-20).
  *
- * The signup email gate has to answer "is this address already registered?" BEFORE anyone is
- * signed in. It used to do that with an unauthenticated query against `users` — which is exactly
- * why phone numbers and emails sitting in that world-readable collection were a problem. Those
- * fields now live in `contacts`, which requires a sign-in, so the check moves here: the Admin SDK
- * bypasses rules, and the callable returns only two booleans, never any member data.
- *
- * Deliberately minimal surface. It confirms whether an address is taken (which a signup form
- * reveals anyway by failing) and nothing else — no names, no uids, no other fields.
- *
- * Deploy with: firebase deploy --only functions
+ * Deploy with: firebase deploy --only functions:deleteAccount,functions:whatsappInvite
  */
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 const { Timestamp } = require('firebase-admin/firestore');
-const { REGION, SUPER_ADMIN_UID } = require('./lib/constants');
+const { REGION, SUPER_ADMIN_UID, WHATSAPP } = require('./lib/constants');
 const { recordScore } = require('./lib/scoring');
 const { rolesOf, eventOrganizerUids } = require('./lib/roles');
 const { notify } = require('./lib/notify');
@@ -24,22 +16,11 @@ const { requireAuth } = require('./lib/callable');
 
 const db = () => admin.firestore();
 
-exports.checkSignupEmail = onCall({ region: REGION }, async (request) => {
-  const raw = request.data && request.data.email;
-  if (typeof raw !== 'string') {
-    throw new HttpsError('invalid-argument', 'An email address is required.');
-  }
-  const email = raw.trim();
-  if (!email || email.length > 320) {
-    throw new HttpsError('invalid-argument', 'An email address is required.');
-  }
-
-  const [primary, secondary] = await Promise.all([
-    db().collection('contacts').where('email', '==', email).limit(1).get(),
-    db().collection('contacts').where('secondary_email', '==', email).limit(1).get(),
-  ]);
-
-  return { exists: !primary.empty, secondary: !secondary.empty };
+// The WhatsApp community invite, for signed-in members only. Never put the link in src/:
+// everything there ships to every visitor.
+exports.whatsappInvite = onCall({ region: REGION }, (request) => {
+  requireAuth(request);
+  return { url: WHATSAPP };
 });
 
 // ─── Delete account ─────────────────────────────────────────────────────────

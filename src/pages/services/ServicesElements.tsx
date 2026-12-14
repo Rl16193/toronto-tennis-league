@@ -17,7 +17,7 @@ import { loadRoster } from '../../features/members/MemberSearchInput';
 import { fadeUp } from '../../lib/motion';
 import {
   BookingRow, CATEGORY_IMAGE, CATEGORY_LABEL, GROUP_LESSON_CAPACITY, MIN_REWARD_COST, OPEN_BOOKING_STATUSES, Provider,
-  Reward, ServiceCategory, bookingStage, isGroupLesson, money, useMyBookings, useProviderAvatars,
+  Reward, ServiceCategory, bookingStage, isGroupLesson, JOBS_PILL_CLS, jobsLabel, money, useMyBookings, useProviderAvatars,
   useProviderRole, useRedeemablePoints, useServicesCatalog,
 } from '../../features/services/useServices';
 import { useTasks } from '../../features/tasks/useTasks';
@@ -36,7 +36,7 @@ import type { ProviderDoc, ProviderRole } from '../../types';
 const fieldCls =
   'w-full rounded-2xl bg-tennis-dark/70 border border-fg/10 px-3.5 py-2.5 text-sm text-fg ' +
   'placeholder-fg/70 outline-none focus:border-clay focus:ring-2 focus:ring-clay/20';
-const labelCls = 'block text-xs font-bold uppercase tracking-widest text-fg/70 mb-1.5';
+const labelCls = 'block text-xs font-bold text-fg/70 mb-1.5';
 
 type LinkCandidate = { uid: string; name: string };
 
@@ -357,7 +357,7 @@ export const AddServiceForm: React.FC<{
 // ─── The Services tab ────────────────────────────────────────────────────────────────────────────
 
 // Every pill on an offer card wears this: clay on a clay wash, one size.
-const pillCls = 'text-xs font-bold text-clay bg-clay/10 rounded-full px-2.5 py-0.5';
+const pillCls = 'text-xs font-bold text-fg bg-clay/10 rounded-full px-2.5 py-0.5';
 
 // ─── One offer ──────────────────────────────────────────────────────────────────────────────
 
@@ -524,7 +524,7 @@ const BookingCard: React.FC<{ b: BookingRow; busy: boolean; onCancel: () => void
         ))}
       </div>
       {stage === 'confirming' ? (
-        <Link to="/profile?dash=player" className="mt-2 inline-block text-xs font-bold text-clay hover:underline">
+        <Link to="/profile?dash=player" className="mt-2 inline-block text-xs font-bold text-fg hover:underline">
           {b.category === 'coaching' ? 'Lesson marked done' : 'Ready for pickup'}. Confirm it on your Player Dash
         </Link>
       ) : (
@@ -631,8 +631,8 @@ export const ServicesTab: React.FC = () => {
           spend right now, and the Tasks page already tracks earning. */}
       <motion.div {...fadeUp} className="flex items-end justify-between gap-3 mb-4">
         <div>
-          <p className="text-3xl font-black text-clay leading-none">{balanceLoading ? '—' : balance}</p>
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70 mt-1.5">
+          <p className="text-3xl font-black text-fg leading-none">{balanceLoading ? '—' : balance}</p>
+          <p className="text-xs font-bold text-fg/70 mt-1.5">
             Redeemable points
           </p>
         </div>
@@ -647,7 +647,7 @@ export const ServicesTab: React.FC = () => {
 
       {!user && (
         <p className="text-xs text-fg/70 mb-5 -mt-3">
-          <Link to="/login" className="text-clay font-bold hover:underline">Join or Log in</Link>{' '}
+          <Link to="/login" className="text-fg font-bold hover:underline">Join or Log in</Link>{' '}
           to redeem points or avail the services.
         </p>
       )}
@@ -661,13 +661,13 @@ export const ServicesTab: React.FC = () => {
       {providerId && (
         <p className="text-sm text-fg mb-5">
           Bookings for your services are on your{' '}
-          <Link to="/profile?dash=provider" className="font-bold text-clay hover:underline">Provider Dash</Link>.
+          <Link to="/profile?dash=provider" className="font-bold text-fg hover:underline">Provider Dash</Link>.
         </p>
       )}
 
       {myBookings.length > 0 && (
         <div className="space-y-2.5 mb-5">
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Your bookings</p>
+          <p className="text-xs font-bold text-fg/70">Your bookings</p>
           {myBookings.map((b) => (
             <BookingCard
               key={b.id}
@@ -719,7 +719,7 @@ export const ServicesTab: React.FC = () => {
                       whatever the picture behind it happens to be. */}
                   <span className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-tennis-dark via-tennis-dark/75 to-transparent">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-bold text-clay truncate">{CATEGORY_LABEL[cat]}</span>
+                      <span className="text-sm font-bold text-fg truncate">{CATEGORY_LABEL[cat]}</span>
                       <span className="shrink-0 text-xs font-semibold text-fg/70">
                         {offerCount} offer{offerCount === 1 ? '' : 's'}
                       </span>
@@ -753,6 +753,9 @@ export const ServicesTab: React.FC = () => {
                           <span className="block text-xs font-medium text-fg/70 mt-0.5">
                             {p.area}
                           </span>
+                          {p.jobsCompleted > 0 && (
+                            <span className={`${JOBS_PILL_CLS} mt-1`}>{jobsLabel(p.jobsCompleted, cat === 'coaching')}</span>
+                          )}
                         </span>
                       </span>
                     }
@@ -793,7 +796,7 @@ export const ServicesTab: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleSet(setAllOffersFor)(`${cat}:${p.id}`)}
-                        className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-clay hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+                        className="w-full min-h-11 rounded-2xl bg-fg/5 text-xs font-bold text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
                       >
                         {allOffersFor.has(`${cat}:${p.id}`)
                           ? 'Show less'

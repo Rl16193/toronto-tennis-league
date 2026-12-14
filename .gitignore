@@ -62,3 +62,10 @@ design files/
 competitor-profiles/
 functions/.resend*
 racquets-and-strings-bugs.csv
+
+# Local copies of agent chat transcripts (contain personal data)
+.agent_chats/
+.agent-chats/
+
+# System-test screenshots and reports (tests/screens/screens.mjs)
+test-results/

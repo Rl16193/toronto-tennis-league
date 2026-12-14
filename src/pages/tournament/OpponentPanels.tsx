@@ -75,7 +75,7 @@ export const OpponentCard: React.FC<{
     <div className={`mb-6 rounded-2xl px-2 py-2 ${tone}`}>
         <div className="space-y-3">
           {opponent.round && (
-            <p className="px-3.5 pt-1 text-xs uppercase tracking-widest text-clay font-bold">{opponent.round}</p>
+            <p className="px-3.5 pt-1 text-xs text-fg font-bold">{opponent.round}</p>
           )}
 
           {/* Two-column row: left is name/skill, tier, availability (3 lines); right is
@@ -89,7 +89,7 @@ export const OpponentCard: React.FC<{
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   {opponent.userId && !isGuest(opponent.userId) ? (
-                    <Link to={`/players/${opponent.userId}`} className="text-sm font-semibold text-fg truncate hover:text-clay transition-colors">
+                    <Link to={`/players/${opponent.userId}`} className="text-sm font-semibold text-fg truncate hover:underline transition-colors">
                       {opponent.name}
                     </Link>
                   ) : (

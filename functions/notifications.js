@@ -19,7 +19,7 @@ const { notify, organizerUids, sendEmailOnce, resendApiKey } = require('./lib/no
 const { eventOrganizerUids, isOrganizer } = require('./lib/roles');
 const { requireAuth, requireDocId } = require('./lib/callable');
 const {
-  twilioSecrets, authToken, sendMatchMessage, queueMatchMessage, smsFallback, signedByTwilio, memberByNumber, stageOf,
+  twilioSecrets, authToken, sendMatchMessage, queueMatchMessage, sendBookingMessage, smsFallback, signedByTwilio, memberByNumber, stageOf,
 } = require('./lib/twilio');
 const { initiationDone } = require('./lib/points');
 const { RESULT_KINDS, closeStaleRequests } = require('./lib/scoring');
@@ -116,11 +116,17 @@ exports.remindMatch = onCall({ region: REGION }, async (request) => {
   return { sent: queued.filter(Boolean).length };
 });
 
-// 8:00am: sends one queued message, unless the match has been played or the pairing changed since.
+// 8:00am: sends one queued message, unless the match has been played or the pairing changed since,
+// or (a provider's request alert) the booking is no longer New.
 exports.sendQueuedMessage = onTaskDispatched(
   { region: REGION, secrets: twilioSecrets, retryConfig: { maxAttempts: 3, minBackoffSeconds: 60 }, rateLimits: { maxConcurrentDispatches: 5 } },
   async (req) => {
-    const { kind, uid, matchId, opponent } = req.data || {};
+    const { kind, uid, matchId, opponent, bookingId } = req.data || {};
+    if (bookingId) {
+      const bSnap = await db().doc(`bookings/${bookingId}`).get();
+      if (bSnap.exists && (kind !== 'serviceRequest' || bSnap.data().status === 'lead')) await sendBookingMessage(kind, uid, bookingId, bSnap.data());
+      return;
+    }
     const mSnap = await db().doc(`matches/${matchId}`).get();
     if (!mSnap.exists) return;
     const m = mSnap.data();

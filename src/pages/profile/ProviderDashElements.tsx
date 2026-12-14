@@ -40,7 +40,7 @@ const STAGE: Record<BookingStage, { label: string; cls: string }> = {
 };
 
 const StageBadge: React.FC<{ stage: BookingStage; extra?: string }> = ({ stage, extra }) => (
-  <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-2xl px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${STAGE[stage].cls}`}>
+  <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-2xl px-2 py-0.5 text-xs font-bold ${STAGE[stage].cls}`}>
     {STAGE[stage].label}{extra ? ` · ${extra}` : ''}
   </span>
 );
@@ -137,7 +137,7 @@ const JobActions: React.FC<{ data: ProviderDashData; job: ProviderJob }> = ({ da
 };
 
 const ActiveChip: React.FC<{ active: boolean }> = ({ active }) => (
-  <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${active ? 'bg-badge-win/15 text-badge-win' : 'bg-fg/10 text-fg/70'}`}>
+  <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-2 py-0.5 text-xs font-bold ${active ? 'bg-badge-win/15 text-badge-win' : 'bg-fg/10 text-fg/70'}`}>
     <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-badge-win' : 'bg-fg/70'}`} />
     {active ? 'Active' : 'No offers'}
   </span>
@@ -153,7 +153,7 @@ const identityLine = (id: Identity, wide: boolean) =>
 
 const TONE = {
   plain: 'bg-fg/5 text-fg',
-  clay: 'bg-clay/10 text-clay',
+  clay: 'bg-clay/10 text-fg',
   amber: 'bg-badge/10 text-badge',
   win: 'bg-badge-win/10 text-badge-win',
 };
@@ -360,7 +360,7 @@ const GroupBlock: React.FC<{ data: ProviderDashData; lesson: Lesson; group: Less
       {/* Only before Mark done: once the lesson is marked done, the group is closing. */}
       {lesson.waiting.length > 0 && pending.length > 0 && (
         <div className={`py-2 ${wide ? 'pl-10 pr-5' : 'px-1'}`}>
-          <p className="text-xs font-bold uppercase tracking-widest text-fg/70">Add players</p>
+          <p className="text-xs font-bold text-fg/70">Add players</p>
           {lesson.waiting.map((j) => (
             <label key={j.booking.id} className="mt-2 flex cursor-pointer items-center gap-2.5 text-sm text-fg">
               <Tick checked={adding.includes(j.booking.id)} onChange={() => setAdding((p) => pickToggle(p, j.booking.id))} label={`Add ${j.member.name}`} />
@@ -402,7 +402,7 @@ const PhoneDash: React.FC<{ data: ProviderDashData }> = ({ data }) => {
     <div className="flex flex-col gap-4">
       {id && (
         <div className="flex items-center gap-3 px-1">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-clay/40 bg-clay/15 text-sm font-black text-clay">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-clay/40 bg-clay/15 text-sm font-black text-fg">
             {initials(id.name)}
           </span>
           <div className="min-w-0 flex-1">
@@ -445,7 +445,7 @@ const PhoneDash: React.FC<{ data: ProviderDashData }> = ({ data }) => {
               <button
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
-                className={`w-full rounded-b-2xl px-3 py-2.5 text-center text-xs font-bold text-clay hover:underline ${focusRing}`}
+                className={`w-full rounded-b-2xl px-3 py-2.5 text-center text-xs font-bold text-fg hover:underline ${focusRing}`}
               >
                 {showAll ? 'Show fewer' : `Show all ${data.closed.length} closed`}
               </button>
@@ -565,7 +565,7 @@ const DeskDash: React.FC<{ data: ProviderDashData }> = ({ data }) => {
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className={`w-full border-t border-fg/10 px-5 py-3 text-left text-xs font-bold text-clay hover:underline ${focusRing}`}
+              className={`w-full border-t border-fg/10 px-5 py-3 text-left text-xs font-bold text-fg hover:underline ${focusRing}`}
             >
               {showAll ? 'Show fewer' : `Show all ${s.total} bookings`}
             </button>

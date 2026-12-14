@@ -79,7 +79,7 @@ export const BracketView: React.FC<Props> = ({
               {(() => {
                 const rs = getRoundState(round.matches);
                 return (
-                  <p className={`text-center text-xs uppercase tracking-widest font-black ${rs === 'finished' ? 'text-clay' : rs === 'loading' ? 'text-fg/70' : 'text-fg'}`}>
+                  <p className={`text-center text-xs font-black ${rs === 'finished' ? 'text-fg' : rs === 'loading' ? 'text-fg/70' : 'text-fg'}`}>
                     {round.round} — {rs === 'preview' ? 'Live Preview' : rs === 'loading' ? 'Loading' : rs === 'started' ? 'Started' : 'Finished'}
                   </p>
                 );

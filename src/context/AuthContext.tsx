@@ -91,6 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           preferences,
           contacts,
           roles,
+          jobsCompleted: Number(providerDoc.exists() && providerDoc.get('jobs_completed')) || 0,
         });
         // GA4 non-PII user properties for segmentation (User-ID set in onAuthStateChanged).
         setAnalyticsUser(activeUser.uid, {

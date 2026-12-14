@@ -203,7 +203,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, index, isJoined, au
             className="w-full aspect-video object-cover object-center rounded-2xl"
           />
           {/* Both get an opaque backing: a poster is busy, and an unfilled chip disappears into it. */}
-          <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-2xl bg-tennis-dark/85 backdrop-blur-sm text-xs font-bold text-clay uppercase tracking-widest">
+          <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-2xl bg-tennis-dark/85 backdrop-blur-sm text-xs font-bold text-white">
             {eventTypeLabel(event)}
           </span>
           {event.private && (
@@ -226,7 +226,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, index, isJoined, au
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-0.5 bg-clay/10 border border-clay/20 rounded-2xl text-xs font-bold text-clay uppercase tracking-widest">
+          <span className="px-2.5 py-0.5 bg-clay/10 border border-clay/20 rounded-2xl text-xs font-bold text-fg">
             {eventTypeLabel(event)}
           </span>
           <div className="flex items-center gap-2 shrink-0">
@@ -255,7 +255,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, index, isJoined, au
             {isJoined && <CheckCircle2 className="w-4 h-4 shrink-0 text-badge-win" aria-label="Joined" />}
           </h3>
           {isSeasonOpener(event) && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-badge mt-1">First Tournament of 2026</p>
+            <p className="text-xs font-semibold text-badge mt-1">First Tournament of 2026</p>
           )}
         </div>
         <div className="shrink-0">
@@ -294,7 +294,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, index, isJoined, au
             <button
               type="button"
               onClick={() => setDescExpanded((v) => !v)}
-              className="text-xs font-semibold text-clay hover:text-clay/80 transition-colors mt-0.5"
+              className="text-xs font-semibold text-fg hover:text-fg/70 transition-colors mt-0.5"
             >
               {descExpanded ? 'Less' : 'More'}
             </button>
@@ -349,8 +349,8 @@ type CreatorEventModalProps = {
 const fieldCls =
   'w-full rounded-2xl bg-tennis-dark/70 px-3.5 py-2.5 text-base sm:text-sm text-fg ' +
   'placeholder-fg/70 outline-none focus:border-clay focus:ring-2 focus:ring-clay/20';
-const labelCls = 'block text-xs font-bold uppercase tracking-widest text-fg/70 mb-1.5';
-const req = <span className="text-clay">*</span>;
+const labelCls = 'block text-xs font-bold text-fg/70 mb-1.5';
+const req = <span className="text-fg/70">*</span>;
 
 const Toggle: React.FC<{
   label: string;
@@ -624,7 +624,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
             {displayChoice === 'Singles' && savedDivision ? (
               <p className="text-sm text-fg/70 pr-10">Joining the {savedDivision} draw, from your profile.</p>
             ) : <div>
-              <p className="text-xs font-bold text-fg/70 uppercase tracking-widest mb-2">Division</p>
+              <p className="text-xs font-bold text-fg/70 mb-2">Division</p>
               <div className="flex flex-wrap gap-2">
                 {divisions.map((div) => (
                   <button
@@ -683,7 +683,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
                   hint="Not on the app yet? Type their full name and pick “not on the app”. No partner yet? Leave it blank to join the partner pool."
                 />
                 <div>
-                  <p className="text-xs font-bold text-fg/70 uppercase tracking-widest mb-2">Combined Skill (1–5)</p>
+                  <p className="text-xs font-bold text-fg/70 mb-2">Combined Skill (1–5)</p>
                   <input
                     type="number"
                     min={1} max={5} step={0.5}
@@ -710,7 +710,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
         {courtsPicker && (
           <div className="space-y-2">
             <div>
-              <p className="text-xs font-bold text-fg/70 uppercase tracking-widest">Courts</p>
+              <p className="text-xs font-bold text-fg/70">Courts</p>
               <p className="text-xs text-fg/70 mt-1">Enter a court, get placed in a zone and match with people who play in your area.</p>
             </div>
             {courtsPicker}

@@ -441,3 +441,80 @@ test('stale requests close: rallies after 30 days become played, open challenges
   );
   assert.deepEqual(await closeStaleRequests(db), { rallies: 0, challenges: 0 });
 });
+
+// ── Rally draws (CLAUDE.md TODO): level sets, +1/+1, played, streak kept, draw vs win ──
+
+const LEVEL = { winnerUid: 'a', scores: sets([6, 3], [3, 6]) }; // one set each: a draw whoever is picked
+
+test('a rally with level sets records with no winner and pays +1 / +1, no wins', async () => {
+  await set('matches/r1', accepted('rally'));
+  const out = await record('a', 'r1', LEVEL);
+  assert.equal(out.applied, true);
+  const r = await match('r1');
+  assert.deepEqual([r.status, r.winner_uid], ['complete', '']);
+  const e = await current('r1');
+  assert.deepEqual([e.winner_uid, e.winner_name, e.points_winner, e.points_loser, e.sub_category], ['', '', 1, 1, 'result']);
+  const [a, b] = [await stats('a'), await stats('b')];
+  assert.deepEqual([a.leaguePoints, a.matchesPlayed, a.wins, b.leaguePoints, b.matchesPlayed, b.wins], [1, 1, undefined, 1, 1, undefined]);
+  // A tied set is allowed in a rally (a draw) but refused in a tournament match.
+  await set('matches/r2', accepted('rally'));
+  await record('b', 'r2', { winnerUid: 'b', scores: sets([6, 6]) });
+  assert.equal((await match('r2')).winner_uid, '');
+  await set('matches/m1', group());
+  await assert.rejects(record('a', 'm1', { winnerUid: 'a', scores: sets([6, 6], [6, 2]) }), /cannot be tied/);
+  // Undo takes back exactly the +1 each.
+  await resetScore(db, { uid: ORG, matchId: 'r1' });
+  assert.deepEqual([(await stats('a')).leaguePoints, (await stats('a')).matchesPlayed], [1, 1]); // r2's draw stays
+  assert.deepEqual([(await stats('b')).leaguePoints, (await stats('b')).matchesPlayed], [1, 1]);
+});
+
+test('a rally draw counts as played and leaves both streaks where they were', async () => {
+  const { onMatchCompletedAwardPoints } = require('../taskPoints');
+  await set('stats/a', { currentStreak: 3, bestStreak: 4, active_months: [], monthsActive: 0 });
+  await set('stats/b', { currentStreak: 2, bestStreak: 2, active_months: [], monthsActive: 0 });
+  await set('matches/r1', accepted('rally'));
+  await record('a', 'r1', LEVEL);
+  const e = await current('r1');
+  assert.equal(isPlayedResult(e), true);
+  const snap = await db.doc(`submissions/${e.id}`).get();
+  await onMatchCompletedAwardPoints.run({ data: { before: { data: () => undefined }, after: snap }, params: { id: e.id } });
+  const [a, b] = [await stats('a'), await stats('b')];
+  assert.deepEqual([a.currentStreak, a.bestStreak, a.monthsActive], [3, 4, 1]);
+  assert.deepEqual([b.currentStreak, b.bestStreak, b.monthsActive], [2, 2, 1]);
+  // Control: a played win on the same path does move streaks, so the check above is not vacuous.
+  await set('matches/r2', accepted('rally'));
+  await record('a', 'r2', A_WINS);
+  const w = await current('r2');
+  await onMatchCompletedAwardPoints.run({ data: { before: { data: () => undefined }, after: await db.doc(`submissions/${w.id}`).get() }, params: { id: w.id } });
+  assert.deepEqual([(await stats('a')).currentStreak, (await stats('b')).currentStreak], [4, 0]);
+});
+
+test('a draw from the other player overrides a recorded win, with no dispute', async () => {
+  await set('matches/r1', accepted('rally'));
+  await record('a', 'r1', A_WINS); // a +2, b +1
+  const out = await record('b', 'r1', LEVEL);
+  assert.equal(out.applied, true);
+  assert.equal(out.inDispute, undefined);
+  const e = await current('r1');
+  assert.deepEqual([e.winner_uid, e.sub_category, e.uid, e.points_winner, e.points_loser], ['', 'correction', 'b', 1, 1]);
+  assert.equal((await entries('r1')).filter((x) => x.status === 'disputed').length, 0);
+  assert.equal((await match('r1')).winner_uid, '');
+  const [a, b] = [await stats('a'), await stats('b')];
+  assert.deepEqual([a.leaguePoints, a.wins ?? 0, a.matchesPlayed, b.leaguePoints, b.matchesPlayed], [1, 0, 1, 1, 1]);
+});
+
+test('a win from the other player cannot replace a draw; the draw\'s own entrant may change it', async () => {
+  await set('matches/r1', accepted('rally'));
+  await record('a', 'r1', LEVEL);
+  const draw = await current('r1');
+  const out = await record('b', 'r1', { winnerUid: 'b', scores: sets([3, 6], [4, 6]) });
+  assert.equal(out.recordedOnly, true);
+  assert.equal((await current('r1')).id, draw.id);
+  assert.equal((await match('r1')).winner_uid, '');
+  assert.equal((await entries('r1')).filter((x) => x.status === 'disputed').length, 0);
+  assert.deepEqual([(await stats('a')).leaguePoints, (await stats('b')).leaguePoints], [1, 1]);
+  // Within the edit window the player who entered the draw may turn it into a win.
+  await record('a', 'r1', A_WINS);
+  assert.equal((await match('r1')).winner_uid, 'a');
+  assert.deepEqual([(await stats('a')).leaguePoints, (await stats('b')).leaguePoints], [2, 1]);
+});

@@ -25,7 +25,8 @@ import mailcheck from 'mailcheck';
 import { defaultCourtOptions, extractCourtsWithCoords, extractDropdownCourts, getCourtSuggestions, mergeCourtOptions } from '../features/signup/utils/courtSearch';
 import { getZoneWithBorderCheck, zoneFromCourts } from '../utils/zones';
 import { formatPhone } from '../utils/formatPhone';
-import { getSignupErrorMessage, signupEmailRegex, emailExistsForSignup } from '../features/signup/signupValidation';
+import { getSignupErrorMessage, signupEmailRegex } from '../features/signup/signupValidation';
+import { AlertMessage } from '../components/AlertMessage';
 import { getAuthErrorMessage } from '../features/auth/authMessages';
 import { useAppleSignIn, useGoogleSignIn } from '../features/auth/useOAuthSignIn';
 import { loadCourtsCsv } from '../features/tasks/courtList';
@@ -51,7 +52,7 @@ const BrandMark: React.FC = () => (
 // courts list can't be allowed to push the card title around.
 const CardSummary: React.FC<{ text: string }> = ({ text }) =>
   text.trim() ? (
-    <span className="max-w-[9rem] sm:max-w-[14rem] truncate text-xs font-bold text-clay">{text}</span>
+    <span className="max-w-[9rem] sm:max-w-[14rem] truncate text-xs font-bold text-fg">{text}</span>
   ) : null;
 
 export const Signup: React.FC = () => {
@@ -72,6 +73,8 @@ export const Signup: React.FC = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Set when account creation finds the email already registered (step 2 shows Log in).
+  const [emailTaken, setEmailTaken] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [emailSuggestion, setEmailSuggestion] = useState<any>(null);
   const [courtOptions, setCourtOptions] = useState<string[]>(defaultCourtOptions);
@@ -245,30 +248,12 @@ export const Signup: React.FC = () => {
       setErrors({ ...errors, email: 'Please enter a valid email address' });
       return;
     }
-    setLoading(true);
+    // No lookup here (it let anyone test emails): a taken address is caught at account creation.
     setError('');
-    try {
-      const result = await emailExistsForSignup(trimmedEmail);
-      if (result === 'secondary') {
-        // This address was merged into another account — it has no real Auth credential, so
-        // normal login won't work here. Block signup instead of creating a third duplicate.
-        setError('This email is linked to an existing account under a different address. Please sign in with the email you originally registered with.');
-        return;
-      }
-      if (result === 'none') {
-        // Signup funnel: step 1 (email) complete → entering step 2 (account).
-        track('signup_step', { step_number: 1, step_name: 'email', action: 'complete' });
-        track('signup_step', { step_number: 2, step_name: 'account', action: 'enter' });
-      }
-      setPhase(result === 'primary' ? 'login' : 'account');
-    } catch {
-      // Fail open → treat as new; Firebase Auth will catch a real duplicate at creation.
-      track('signup_step', { step_number: 1, step_name: 'email', action: 'complete' });
-      track('signup_step', { step_number: 2, step_name: 'account', action: 'enter' });
-      setPhase('account');
-    } finally {
-      setLoading(false);
-    }
+    setEmailTaken(false);
+    track('signup_step', { step_number: 1, step_name: 'email', action: 'complete' });
+    track('signup_step', { step_number: 2, step_name: 'account', action: 'enter' });
+    setPhase('account');
   };
 
   const handleLogin = async () => {
@@ -352,7 +337,8 @@ export const Signup: React.FC = () => {
 
       setPhase('preferences');
     } catch (err: any) {
-      setError(getSignupErrorMessage(err));
+      if (String(err?.code ?? '').includes('email-already-in-use')) setEmailTaken(true);
+      else setError(getSignupErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -416,6 +402,7 @@ export const Signup: React.FC = () => {
     setShowForgot(false);
     setResetSent(false);
     setError('');
+    setEmailTaken(false);
     setErrors({});
     setPendingGoogleCredential(null);
   };
@@ -529,7 +516,7 @@ export const Signup: React.FC = () => {
                     }`}>
                       {stepNum > i ? <CheckCircle2 className="w-6 h-6" /> : i}
                     </div>
-                    <span className={`text-xs font-bold uppercase tracking-widest ${stepNum >= i ? 'text-clay' : 'text-fg'}`}>
+                    <span className={`text-xs font-bold ${stepNum >= i ? 'text-fg' : 'text-fg/70'}`}>
                       {i === 1 ? 'Account' : 'Preferences'}
                     </span>
                   </div>
@@ -561,6 +548,19 @@ export const Signup: React.FC = () => {
               <AlertCircle className="w-5 h-5 shrink-0" />
               <span>{error}</span>
             </div>
+          )}
+          {emailTaken && phase === 'account' && (
+            <AlertMessage tone="error" className="mb-8">
+              <p>An account with this email already exists.</p>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-3"
+                onClick={() => { setEmailTaken(false); setLoginPassword(''); setPhase('login'); }}
+              >
+                Log in
+              </Button>
+            </AlertMessage>
           )}
           {statusMessage && (
             <div className="mb-8 p-4 rounded-2xl bg-green-500/10 border border-green-500/20 text-badge-win flex items-center space-x-3">
@@ -596,10 +596,10 @@ export const Signup: React.FC = () => {
                     required
                   />
                   {emailSuggestion && (
-                    <div className="text-sm text-clay mt-1">
+                    <div className="text-sm text-fg mt-1">
                       Did you mean{' '}
                       <button
-                        className="underline hover:text-clay"
+                        className="underline hover:underline"
                         onClick={() => { setFormData({ ...formData, email: emailSuggestion.full }); setEmailSuggestion(null); }}
                       >
                         {emailSuggestion.full}
@@ -619,8 +619,8 @@ export const Signup: React.FC = () => {
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-fg/5" />
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-tennis-dark px-4 text-fg/70 font-bold tracking-widest">Or</span>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="bg-tennis-dark px-4 text-fg/70 font-bold">Or</span>
                   </div>
                 </div>
                 <Button
@@ -673,7 +673,7 @@ export const Signup: React.FC = () => {
                     {showForgot && <h1 className="text-3xl font-black text-fg">Reset Password</h1>}
                     <p className="text-fg/70 text-sm">
                       {formData.email}{' '}
-                      <button type="button" onClick={goToEmailPhase} className="text-clay hover:underline font-semibold">
+                      <button type="button" onClick={goToEmailPhase} className="text-fg hover:underline font-semibold">
                         (change)
                       </button>
                     </p>
@@ -705,7 +705,7 @@ export const Signup: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setShowForgot(true); setError(''); }}
-                        className="text-sm font-medium text-clay hover:text-clay-dark transition-colors"
+                        className="text-sm font-medium text-fg hover:underline transition-colors"
                       >
                         Forgot Password?
                       </button>
@@ -722,7 +722,7 @@ export const Signup: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setShowForgot(false); setError(''); }}
-                        className="text-clay font-bold hover:underline text-sm"
+                        className="text-fg font-bold hover:underline text-sm"
                       >
                         Back to Sign In
                       </button>
@@ -775,7 +775,7 @@ export const Signup: React.FC = () => {
                 <BrandMark />
                 <p className="text-fg/70 text-sm">
                   {formData.email}{' '}
-                  <button type="button" onClick={goToEmailPhase} className="text-clay hover:underline font-semibold">
+                  <button type="button" onClick={goToEmailPhase} className="text-fg hover:underline font-semibold">
                     (change)
                   </button>
                 </p>
@@ -786,7 +786,7 @@ export const Signup: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="w-full space-y-1.5">
                     <label className="block text-sm font-medium text-fg">
-                      Password <span className="text-clay">*</span>
+                      Password <span className="text-fg/70">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -805,7 +805,7 @@ export const Signup: React.FC = () => {
 
                   <div className="w-full space-y-1.5">
                     <label className="block text-sm font-medium text-fg">
-                      Re-enter Password <span className="text-clay">*</span>
+                      Re-enter Password <span className="text-fg/70">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -903,7 +903,7 @@ export const Signup: React.FC = () => {
                         and this is the number every Contact button hands to an opponent — so say
                         which number to give rather than letting someone enter a landline. */}
                     <p className="text-xs text-fg/70 mt-1.5">
-                      Tip: Number for your preferred messaging service: <span className="text-clay font-semibold">SMS/WhatsApp</span>
+                      Tip: Number for your preferred messaging service: <span className="text-fg font-semibold">SMS/WhatsApp</span>
                     </p>
                   </div>
                 </div>
@@ -916,7 +916,7 @@ export const Signup: React.FC = () => {
                 id="skill"
                 title="Skill"
                 right={openCards.has('skill')
-                  ? <span className="text-sm font-black text-clay">{skillChosen ? formData.skillLevel.toFixed(1) : 'Choose'}</span>
+                  ? <span className="text-sm font-black text-fg">{skillChosen ? formData.skillLevel.toFixed(1) : 'Choose'}</span>
                   : <CardSummary text={skillChosen ? `${formData.skillLevel.toFixed(1)} · ${skillBand(formData.skillLevel)}` : 'Not chosen yet'} />}
                 open={openCards.has('skill')}
                 onToggle={toggleCard}
@@ -934,7 +934,7 @@ export const Signup: React.FC = () => {
                           type="button"
                           onClick={() => { setFormData({ ...formData, skillLevel: level }); setSkillChosen(true); }}
                           className={`py-2.5 rounded-2xl text-sm font-bold border-2 transition-colors ${
-                            active ? 'bg-clay/10 text-clay border-clay' : 'bg-fg/5 text-fg border-transparent hover:bg-fg/10'
+                            active ? 'bg-clay/10 text-fg border-clay' : 'bg-fg/5 text-fg border-transparent hover:bg-fg/10'
                           }`}
                         >
                           {level.toFixed(1)}
@@ -944,7 +944,7 @@ export const Signup: React.FC = () => {
                   </div>
                   {/* skillBand is the same function the draw engine groups on, so this label and
                       the group a player actually lands in can never disagree. */}
-                  <p className="text-sm font-bold text-clay text-center">{skillBand(formData.skillLevel)}</p>
+                  <p className="text-sm font-bold text-fg text-center">{skillBand(formData.skillLevel)}</p>
                 </div>
               </Accordion>
 
@@ -956,7 +956,7 @@ export const Signup: React.FC = () => {
                 onToggle={toggleCard}
               >
                 <div className="space-y-4 pt-1">
-                  <p className="text-xs text-fg/70">Tip: select <span className="text-clay font-semibold">Stanley Park South - Toronto</span> for the downtown area.</p>
+                  <p className="text-xs text-fg/70">Tip: select <span className="text-fg font-semibold">Stanley Park South - Toronto</span> for the downtown area.</p>
 
                   {formData.preferredCourts.length > 0 && (
                     <div className="flex flex-wrap gap-2">
@@ -1008,7 +1008,7 @@ export const Signup: React.FC = () => {
 
                   {formData.pendingZoneChoice ? (
                     <div className="mt-3 p-4 rounded-2xl bg-clay/10 space-y-3">
-                      <p className="text-xs font-bold text-fg uppercase tracking-wider flex items-center gap-2">
+                      <p className="text-xs font-bold text-fg flex items-center gap-2">
                         <MapPin className="w-3.5 h-3.5 text-clay" />
                         Your court is near a zone boundary — choose your zone
                       </p>
@@ -1033,7 +1033,7 @@ export const Signup: React.FC = () => {
                     <div className="mt-3 flex items-center gap-2">
                       <MapPin className="w-3.5 h-3.5 text-clay shrink-0" />
                       <span className="text-xs text-fg/70">Zone auto-assigned:</span>
-                      <span className="px-2.5 py-1 rounded-2xl bg-clay/20 text-clay text-xs font-bold">
+                      <span className="px-2.5 py-1 rounded-2xl bg-clay/20 text-fg text-xs font-bold">
                         {formData.preferredZone}
                       </span>
                     </div>
@@ -1122,8 +1122,8 @@ export const Signup: React.FC = () => {
                 />
                 <span>
                   I agree to the{' '}
-                  <Link to="/terms" className="text-clay hover:underline">Terms of Service</Link> and{' '}
-                  <Link to="/privacy" className="text-clay hover:underline">Privacy Policy</Link>
+                  <Link to="/terms" className="text-fg hover:underline">Terms of Service</Link> and{' '}
+                  <Link to="/privacy" className="text-fg hover:underline">Privacy Policy</Link>
                 </span>
               </label>
             </div>

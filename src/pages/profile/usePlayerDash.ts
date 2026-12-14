@@ -20,7 +20,7 @@ import { SCORE_EDIT_WINDOW_MS, formatPlayerName } from '../tournament/utils';
 import type { TournamentMatch } from '../tournament/types';
 import { type FirestoreDateLike, getEventEndDate, isCurrentEvent, parseEndInstant, toMillis } from '../../utils/eventDates';
 import { isLadderEvent, isTournamentEvent } from '../../utils/eventTypes';
-import { withdrawFromEvent } from '../../features/events/services/eventService';
+import { answerPartnerInvite, withdrawFromEvent } from '../../features/events/services/eventService';
 import type { RemovalReason } from '../../features/events/registrations';
 import { leagueDivision, skillBand } from '../../utils/skillLevels';
 
@@ -33,7 +33,7 @@ type RequestCategory = 'rally' | 'challenge';
 
 export type NeedsYouRow = {
   id: string;
-  category: RequestCategory;
+  category: RequestCategory | 'partner';
   from: { uid: string; name: string };
   age: string;
   /** What they're asking for, e.g. "Ladder challenge". */
@@ -177,7 +177,7 @@ export function usePlayerDash({ joinedEvents, progress, counters, rsPoints }: {
     category: n.category,
     from: { uid: n.fromUid, name: formatPlayerName(n.fromName) },
     age: timeAgo(n.createdAt),
-    line: n.category === 'rally' ? 'Rally request' : 'Ladder challenge',
+    line: n.category === 'partner' ? `Doubles partner in ${n.eventName}` : n.category === 'rally' ? 'Rally request' : 'Ladder challenge',
   })), [needs]);
 
   // Every live job, from New onwards. Booking connects the two accounts, so contacts/{provider_id}
@@ -496,7 +496,8 @@ export function usePlayerDash({ joinedEvents, progress, counters, rsPoints }: {
     ),
     respond: (row: NeedsYouRow, accept: boolean) => run(
       row.id,
-      () => (row.category === 'rally' ? respondRally(row.id, accept) : respondChallenge(row.id, accept)),
+      () => (row.category === 'partner' ? answerPartnerInvite(row.id, uid || '', accept)
+        : row.category === 'rally' ? respondRally(row.id, accept) : respondChallenge(row.id, accept)),
       accept ? 'Could not accept that. Try again.' : 'Could not decline that. Try again.',
     ),
     cancel: (id: string, category: RequestCategory) => run(
@@ -528,7 +529,10 @@ export function usePlayerDash({ joinedEvents, progress, counters, rsPoints }: {
 /** A rally or challenge request waiting on the signed-in member's answer. */
 export type NeedsYouItem = {
   id: string;
-  category: 'rally' | 'challenge';
+  /** `partner`: a doubles partner invite (an `invited` registration); `id` is the registration. */
+  category: 'rally' | 'challenge' | 'partner';
+  /** Partner invites only: the tournament. */
+  eventName?: string;
   fromUid: string;
   fromName: string;
   createdAt: Timestamp | null;
@@ -543,6 +547,23 @@ export type NeedsYouItem = {
  */
 export function useNeedsYou(uid?: string): NeedsYouItem[] {
   const [items, setItems] = useState<NeedsYouItem[]>([]);
+  const [invites, setInvites] = useState<NeedsYouItem[]>([]);
+
+  // Doubles partner invites: registrations a captain made for this member, waiting on their answer.
+  useEffect(() => {
+    if (!uid) { setInvites([]); return; }
+    return onSnapshot(
+      query(collection(db, 'event_participants'), where('uid', '==', uid), where('status', '==', 'invited')),
+      (snap) => setInvites(snap.docs.map((d): NeedsYouItem => {
+        const raw = d.data();
+        return {
+          id: d.id, category: 'partner', fromUid: raw.partner_uid || '', fromName: raw.partner_name || 'A player',
+          createdAt: raw.created_at ?? null, eventName: raw.event_name || 'a tournament',
+        };
+      })),
+      () => setInvites([]),
+    );
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) { setItems([]); return; }
@@ -566,5 +587,5 @@ export function useNeedsYou(uid?: string): NeedsYouItem[] {
     );
   }, [uid]);
 
-  return items;
+  return useMemo(() => [...invites, ...items], [invites, items]);
 }

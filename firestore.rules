@@ -233,10 +233,17 @@ service cloud.firestore {
             resource.data.uid == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['user_name', 'skill', 'partner_uid', 'partner_name'])
           ) ||
-          // The member withdraws themselves, with a reason.
+          // A doubles partner accepts the invite a captain made for them (onParticipantSeat).
           (
             resource.data.uid == request.auth.uid &&
-            resource.data.status == 'active' && request.resource.data.status == 'withdrawn' &&
+            resource.data.status == 'invited' && request.resource.data.status == 'active' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+            get(/databases/$(database)/documents/events/$(resource.data.event_id)).data.get('status', 'active') != 'cancelled'
+          ) ||
+          // The member withdraws themselves, with a reason (or declines a partner invite).
+          (
+            resource.data.uid == request.auth.uid &&
+            resource.data.status in ['active', 'invited'] && request.resource.data.status == 'withdrawn' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'withdrawn_reason', 'withdrawn_at', 'withdrawn_by']) &&
             request.resource.data.withdrawn_reason in ['wrong_zone', 'unavailable', 'other'] &&
             request.resource.data.withdrawn_at is timestamp &&
